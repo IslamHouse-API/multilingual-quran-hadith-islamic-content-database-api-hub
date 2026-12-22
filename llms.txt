@@ -39,6 +39,10 @@ Numbers in QuranEnc and HadeethEnc answers are strings. Send your own User-Agent
 - HadeethEnc, hosted: `https://hadeethenc.com/mcp/` (tools: get_supported_languages, search_hadeeths, get_hadeeth_by_id, get_hadeeths_by_ids)
 - npm, local: `npx -y islamic-content-mcp-server` (Quran translations, hadiths and other sites of the Association)
 
+## Skill for coding agents
+
+- `npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` installs [quran-hadith-api](skills/quran-hadith-api/SKILL.md): the requests, the rules for quoting, and a script that prints a verse or a hadith with its source
+
 ## Packages
 
 - JavaScript and TypeScript: `npm install islamic-content-sdk`

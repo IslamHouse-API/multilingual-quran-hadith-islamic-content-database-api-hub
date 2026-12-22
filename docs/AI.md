@@ -46,6 +46,22 @@ codex mcp add islamic-content -- npx -y islamic-content-mcp-server
 
 **Claude on the web and other apps with connectors:** open the settings for connectors, add a custom connector and paste `https://hadeethenc.com/mcp/`.
 
+## Teach your coding agent
+
+An agent that writes your app needs to know the requests, not only the content. The skill [`quran-hadith-api`](../skills/quran-hadith-api/SKILL.md) gives it the addresses, the rules for quoting and the things that surprise developers, with a script that prints any verse or hadith with its source.
+
+```bash
+npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub
+```
+
+It works with Claude Code, Codex, Cursor, GitHub Copilot and many others. In Claude Code you can also install it as a plugin, which connects the HadeethEnc server as well:
+
+```text
+/plugin install quran-hadith-api --marketplace IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub
+```
+
+Or copy the folder `skills/quran-hadith-api` to the skills folder of your agent. Then ask it, for example: *Add a page that shows Surah Al-Kahf with an Indonesian translation.*
+
 ## Instructions for the assistant
 
 Add these to the system prompt of an assistant that answers questions about Islam. They are the same rules a careful writer follows:

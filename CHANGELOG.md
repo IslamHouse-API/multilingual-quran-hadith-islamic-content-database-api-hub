@@ -10,6 +10,7 @@ Corrections in Quran translations are not listed here because they are frequent.
 - **[Starter projects](examples/README.md):** a Flutter app, a Quran reader page, a hadith widget, an offline Quran, a Telegram bot, TypeScript, and a quote checker for AI assistants.
 - **OpenAPI description of the IslamHouse API v3**, the first one: 29 requests, each tested on the live service. The descriptions of QuranEnc and HadeethEnc are included too, with Postman collections for all three.
 - **[Recipes](docs/RECIPES.md)**, an [AI guide](docs/AI.md), and [ready wording and badges](docs/ATTRIBUTION.md) for naming the source.
+- **[Skill for coding agents](docs/AI.md#teach-your-coding-agent):** one line teaches Claude Code, Codex, Cursor and others to use the three services and to quote correctly.
 - Forms for corrections, API problems and [adding your project](SHOWCASE.md).
 
 Nothing in the APIs changed, so existing apps keep working as they are.

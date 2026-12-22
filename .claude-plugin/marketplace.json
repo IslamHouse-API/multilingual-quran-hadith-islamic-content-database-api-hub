@@ -1,0 +1,18 @@
+{
+  "name": "islamic-content",
+  "description": "Skills for building with reviewed Quran translations, hadiths and Islamic books",
+  "owner": { "name": "IslamHouse.com", "email": "admin@islamhouse.com" },
+  "plugins": [
+    {
+      "name": "quran-hadith-api",
+      "source": "./skills",
+      "description": "Teaches your coding agent the QuranEnc, HadeethEnc and IslamHouse APIs, and connects the hosted hadith server",
+      "homepage": "https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/",
+      "license": "MIT",
+      "keywords": ["quran", "hadith", "islam", "api"],
+      "strict": false,
+      "skills": ["./quran-hadith-api"],
+      "mcpServers": { "hadeethenc": { "type": "http", "url": "https://hadeethenc.com/mcp/" } }
+    }
+  ]
+}
