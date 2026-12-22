@@ -1,0 +1,20 @@
+@font-face { font-family: "Uthmanic Hafs"; src: url("Hafs_20.woff2") format("woff2"); font-display: swap; }
+:root { color-scheme: light dark; --ink: light-dark(#15263b, #e6edf5); --soft: light-dark(#5a6b80, #9db0c4); --line: light-dark(#dbe3ec, #24354a); --paper: light-dark(#fff, #0d1520); --blue: light-dark(#0b70b5, #6bbaf0); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1.06rem/1.75 system-ui, sans-serif; }
+header { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; padding: .75rem max(1rem, 50vw - 24rem); background: var(--paper); border-bottom: 1px solid var(--line); }
+label { flex: 1 1 14rem; display: grid; font-size: .85rem; color: var(--soft); }
+select { width: 100%; min-height: 2.75rem; padding: 0 .6rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: 1rem; }
+main, footer { width: min(48rem, 100% - 2rem); margin-inline: auto; }
+h1 { margin: 2.5rem 0 1rem; text-align: center; font: 400 2.2rem/1.6 "Uthmanic Hafs", serif; }
+ol { list-style: none; margin: 0; padding: 0; }
+li { padding: 1.5rem 0; border-bottom: 1px solid var(--line); scroll-margin-top: 6rem; }
+li:target { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+p { margin: 0; white-space: pre-line; }
+.arabic { margin-bottom: .75rem; font: 400 1.9rem/2.1 "Uthmanic Hafs", "Amiri Quran", serif; }
+#basmala { text-align: center; }
+.arabic a { color: var(--blue); font-size: .75em; text-decoration: none; }
+details { margin-top: .75rem; color: var(--soft); font-size: .95rem; }
+summary { cursor: pointer; }
+footer { padding: 1.5rem 0 3rem; color: var(--soft); font-size: .92rem; }
+a { color: var(--blue); }

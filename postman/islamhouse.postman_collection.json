@@ -1,0 +1,1252 @@
+{
+  "info": {
+    "name": "IslamHouse.com API",
+    "description": "Read-only JSON API for everything published on [IslamHouse.com](https://islamhouse.com). Free for commercial and non-commercial projects, without registration.\n\n- **Key:** the public key is already part of the server address. It is the same for everyone.\n- **CORS** is open, so the API works directly from the browser.\n- **Two languages:** `slang` is the language of the content, `flang` is the language of the titles around it. An Arabic book can be listed with an English title.\n- **No results** are answered with HTTP 200 and `{\"error\":\"Error: There is no Data\"}`. Check for `error` before reading the answer.\n- **Files** (`PDF`, `DOCX`, `EPUB`, `MP3`, `MP4`) are direct links in `attachments`.\n- **Credit:** keep the text unaltered and name IslamHouse.com with the author or translator. Full policy in the [developer hub](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#readme).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy"
+    }
+  ],
+  "item": [
+    {
+      "name": "Browse content",
+      "item": [
+        {
+          "name": "Count the content of a language by type",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/sitecontent/:flang/:slang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "sitecontent",
+                ":flang",
+                ":slang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                }
+              ]
+            },
+            "description": "The best first call: it shows what exists in a language and gives the ready address of every list."
+          }
+        },
+        {
+          "name": "List items by type and language",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/:type/:flang/:slang/:page/:limit/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                ":type",
+                ":flang",
+                ":slang",
+                ":page",
+                ":limit",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "type",
+                  "value": "books",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 50 at most."
+                }
+              ]
+            },
+            "description": "Newest first. Every item comes with its files in `attachments`."
+          }
+        },
+        {
+          "name": "List recent additions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-latest/:period/:type/:flang/:slang/:page/:limit/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-latest",
+                ":period",
+                ":type",
+                ":flang",
+                ":slang",
+                ":page",
+                ":limit",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "period",
+                  "value": "year",
+                  "description": "How far back to look."
+                },
+                {
+                  "key": "type",
+                  "value": "showall",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 50 at most."
+                }
+              ]
+            },
+            "description": "Use it to keep an offline copy up to date instead of downloading everything again."
+          }
+        },
+        {
+          "name": "List featured items",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-highlights/:flang/:slang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-highlights",
+                ":flang",
+                ":slang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                }
+              ]
+            },
+            "description": "Items chosen by the editors for the home page of a language."
+          }
+        },
+        {
+          "name": "Count the items of one type",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-language-items-count/:type/:flang/:slang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-language-items-count",
+                ":type",
+                ":flang",
+                ":slang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "type",
+                  "value": "books",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                }
+              ]
+            },
+            "description": "Returns the number only."
+          }
+        },
+        {
+          "name": "Totals for the whole library",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/home/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "home",
+                "json"
+              ],
+              "variable": []
+            },
+            "description": "Items, languages and files, with the totals and the RSS address of each language."
+          }
+        }
+      ]
+    },
+    {
+      "name": "One item",
+      "item": [
+        {
+          "name": "Get one item with its files",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-item/:itemId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-item",
+                ":itemId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "itemId",
+                  "value": "2847107",
+                  "description": "Item number, the `id` of any listed item."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Title, description, people and every downloadable file. Show the author and publisher from `prepared_by` next to the content."
+          }
+        },
+        {
+          "name": "Find the same item in other languages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-item-translations/:itemId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-item-translations",
+                ":itemId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "itemId",
+                  "value": "2522",
+                  "description": "Item number, the `id` of any listed item."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Real translations of the work itself, each with its own number and files."
+          }
+        },
+        {
+          "name": "List the categories of an item",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-item-tree/:itemId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-item-tree",
+                ":itemId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "itemId",
+                  "value": "2522",
+                  "description": "Item number, the `id` of any listed item."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "An item can sit in several branches; entries of one branch share the same `prefix`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "Get the whole subject tree",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-object-category-tree/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-object-category-tree",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "All subjects with their children in one answer (about 300 KB). Store it and refresh it once a day at most."
+          }
+        },
+        {
+          "name": "List all categories without nesting",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/showall/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "showall",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "A flat list, handy for search and for menus."
+          }
+        },
+        {
+          "name": "List the children of a category",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/viewcat/:categoryId/:flang/:slang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "viewcat",
+                ":categoryId",
+                ":flang",
+                ":slang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "5366",
+                  "description": "Category number, the `source_id` of a category."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "showall",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                }
+              ]
+            },
+            "description": "Direct children only."
+          }
+        },
+        {
+          "name": "Get one category",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/viewitem/:categoryId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "viewitem",
+                ":categoryId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "5366",
+                  "description": "Category number, the `source_id` of a category."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Name, description and parent."
+          }
+        },
+        {
+          "name": "Get a category with its subcategories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-sub-categories/:categoryId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-sub-categories",
+                ":categoryId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "5366",
+                  "description": "Category number, the `source_id` of a category."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "The category and its direct children with the number of items in each."
+          }
+        },
+        {
+          "name": "List the items of a category",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-category-items/:categoryId/:type/:flang/:slang/:page/:limit/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-category-items",
+                ":categoryId",
+                ":type",
+                ":flang",
+                ":slang",
+                ":page",
+                ":limit",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "5366",
+                  "description": "Category number, the `source_id` of a category."
+                },
+                {
+                  "key": "type",
+                  "value": "showall",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 50 at most."
+                }
+              ]
+            },
+            "description": "Same answer as `listItems`, limited to one subject."
+          }
+        },
+        {
+          "name": "Count a category's items by type",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-category-types-available/:categoryId/:flang/:slang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-category-types-available",
+                ":categoryId",
+                ":flang",
+                ":slang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "5366",
+                  "description": "Category number, the `source_id` of a category."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                }
+              ]
+            },
+            "description": "Shows only the types that exist, so your menu never has an empty entry."
+          }
+        },
+        {
+          "name": "List the languages a category exists in",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-category-source-languages/:categoryId/:type/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-category-source-languages",
+                ":categoryId",
+                ":type",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "5366",
+                  "description": "Category number, the `source_id` of a category."
+                },
+                {
+                  "key": "type",
+                  "value": "showall",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Languages that have at least one item of the type."
+          }
+        }
+      ]
+    },
+    {
+      "name": "People",
+      "item": [
+        {
+          "name": "List authors and publishers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-authors-data/:personType/:kind/:sort/:flang/:page/:limit/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-authors-data",
+                ":personType",
+                ":kind",
+                ":sort",
+                ":flang",
+                ":page",
+                ":limit",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "personType",
+                  "value": "showall",
+                  "description": "`author` for people, `source` for publishers, `showall` for both."
+                },
+                {
+                  "key": "kind",
+                  "value": "showall",
+                  "description": "The role: `author`, `translator`, `reviewer`, `publisher` and others, or `showall`."
+                },
+                {
+                  "key": "sort",
+                  "value": "countdesc",
+                  "description": "Order by number of items."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 50 at most."
+                }
+              ]
+            },
+            "description": "Authors, translators, reviewers and publishers, ordered by number of works."
+          }
+        },
+        {
+          "name": "Get one author or publisher",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-author/:authorId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-author",
+                ":authorId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "authorId",
+                  "value": "8636",
+                  "description": "Number of an author, translator, reviewer or publisher."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Biography and number of works."
+          }
+        },
+        {
+          "name": "List the works of an author",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-author-items/:authorId/:type/:flang/:slang/:page/:limit/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-author-items",
+                ":authorId",
+                ":type",
+                ":flang",
+                ":slang",
+                ":page",
+                ":limit",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "authorId",
+                  "value": "8636",
+                  "description": "Number of an author, translator, reviewer or publisher."
+                },
+                {
+                  "key": "type",
+                  "value": "showall",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number, starting at 1."
+                },
+                {
+                  "key": "limit",
+                  "value": "10",
+                  "description": "Items per page, 50 at most."
+                }
+              ]
+            },
+            "description": "Same answer as `listItems`, limited to one person or publisher."
+          }
+        },
+        {
+          "name": "Count an author's works by type",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-author-types-avaliable/:authorId/:flang/:slang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-author-types-avaliable",
+                ":authorId",
+                ":flang",
+                ":slang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "authorId",
+                  "value": "8636",
+                  "description": "Number of an author, translator, reviewer or publisher."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                },
+                {
+                  "key": "slang",
+                  "value": "en",
+                  "description": "Source language (ISO code): the language of the content itself. `showall` returns every language."
+                }
+              ]
+            },
+            "description": "The spelling `avaliable` is part of the address; keep it as it is."
+          }
+        },
+        {
+          "name": "List the languages of an author's works",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-author-available-languages/:authorId/:type/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-author-available-languages",
+                ":authorId",
+                ":type",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "authorId",
+                  "value": "8636",
+                  "description": "Number of an author, translator, reviewer or publisher."
+                },
+                {
+                  "key": "type",
+                  "value": "showall",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Language codes only."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Languages",
+      "item": [
+        {
+          "name": "List every language with its script and direction",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/languages/get-language-details/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "languages",
+                "get-language-details",
+                "json"
+              ],
+              "variable": []
+            },
+            "description": "An object keyed by language code. Use `dir` to lay out right-to-left languages."
+          }
+        },
+        {
+          "name": "List the languages that have content",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/main/get-available-languages/:type/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "main",
+                "get-available-languages",
+                ":type",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "type",
+                  "value": "showall",
+                  "description": "Content type, or `showall` for every type."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Languages that have at least one item of the type, with their names in the interface language."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Quran recitations",
+      "item": [
+        {
+          "name": "List the Quran audio sections",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/quran/get-categories/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quran",
+                "get-categories",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Recitations, teaching recitations, translations with audio and reciters."
+          }
+        },
+        {
+          "name": "List the entries of a Quran section",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/quran/get-category/:categoryId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quran",
+                "get-category",
+                ":categoryId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "categoryId",
+                  "value": "364794",
+                  "description": "Quran category number from `listQuranCategories`."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Reciters or recitations, depending on the section."
+          }
+        },
+        {
+          "name": "Get one reciter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/quran/get-author/:authorId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quran",
+                "get-author",
+                ":authorId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "authorId",
+                  "value": "8195",
+                  "description": "Reciter number from a Quran category of type `author`."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "The reciter with the list of recitations."
+          }
+        },
+        {
+          "name": "List a reciter's recitations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/quran/get-author-recitations/:authorId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quran",
+                "get-author-recitations",
+                ":authorId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "authorId",
+                  "value": "8195",
+                  "description": "Reciter number from a Quran category of type `author`."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "Titles and numbers only."
+          }
+        },
+        {
+          "name": "Get one recitation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/quran/get-recitation/:recitationId/:flang/json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "quran",
+                "get-recitation",
+                ":recitationId",
+                ":flang",
+                "json"
+              ],
+              "variable": [
+                {
+                  "key": "recitationId",
+                  "value": "228065",
+                  "description": "Recitation number from `listReciterRecitations`."
+                },
+                {
+                  "key": "flang",
+                  "value": "en",
+                  "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer."
+                }
+              ]
+            },
+            "description": "The recitation with the people who prepared it and its audio files when available."
+          }
+        }
+      ]
+    }
+  ]
+}

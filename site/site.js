@@ -1,0 +1,408 @@
+// The live panel, the list of updates and the service check. No framework and no build step.
+import { AR, STARTERS, WORDS } from "./text.js";
+
+const QURAN = "https://quranenc.com/api/v1";
+const HADITH = "https://hadeethenc.com/api/v1";
+// The public key printed in the official IslamHouse documentation.
+const LIBRARY = "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy";
+const REPO = "https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub";
+const AYAT = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
+const TYPES = ["books", "articles", "audios", "videos", "fatwa", "showall"];
+
+const $ = (selector) => document.querySelector(selector);
+const params = new URLSearchParams(location.search);
+const preferred = navigator.languages.map((tag) => tag.split("-")[0].toLowerCase());
+let ui = params.get("ui") ?? localStorageGet("ui") ?? (preferred[0] === "ar" ? "ar" : "en");
+const word = (key) => WORDS[key][ui === "ar" ? 1 : 0];
+
+function localStorageGet(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+function localStorageSet(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* private window */ }
+}
+
+/** Builds an element. Content from the APIs is only ever added as text. */
+function h(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || value === false) continue;
+    if (key in node) node[key] = value;
+    else node.setAttribute(key, value === true ? "" : value);
+  }
+  node.append(...children.flat().filter((child) => child != null));
+  return node;
+}
+
+// ---------------------------------------------------------------- requests
+
+const answers = new Map();
+/** Calls an address once and remembers the answer with its time and size. */
+function get(url) {
+  if (!answers.has(url)) {
+    const answer = request(url);
+    answers.set(url, answer);
+    answer.catch(() => answers.delete(url));
+  }
+  return answers.get(url);
+}
+async function request(url) {
+  const start = performance.now();
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  const text = await response.text();
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const body = JSON.parse(text);
+  if (body.error) throw new Error(body.error);
+  return { body, ms: Math.round(performance.now() - start), bytes: new Blob([text]).size };
+}
+const translations = async () => (await get(`${QURAN}/translations/list`)).body.translations;
+
+const nativeName = (code) => {
+  try {
+    const name = new Intl.DisplayNames([code], { type: "language", fallback: "none" }).of(code);
+    return name ? name[0].toLocaleUpperCase(code) + name.slice(1) : null;
+  } catch { return null; }
+};
+const rtl = new Set(["ar", "fa", "ur", "ps", "ug", "ku", "sd", "ks", "prs", "nqo", "rhg", "bla", "he", "dv"]);
+const direction = (code) => (rtl.has(code) ? "rtl" : "ltr");
+// Someone reading the page in Arabic sees Arabic content first, where it exists.
+const firstOf = (codes, fallback) => [ui === "ar" ? "ar" : null, ...preferred].find((code) => codes.includes(code)) ?? fallback;
+
+// ---------------------------------------------------------------- the three sources
+
+const state = {
+  source: ["quran", "hadith", "library"].includes(params.get("source")) ? params.get("source") : "quran",
+  code: "JavaScript",
+  quran: { lang: null, key: null, sura: 13, aya: 28 },
+  // "Deeds are judged by intentions" in Virtues and Manners.
+  hadith: { lang: null, topic: "5", number: 26 },
+  library: { lang: null, type: "books", page: 1 },
+};
+
+const sources = {
+  async quran(own) {
+    const [list, names] = await Promise.all([translations(), get(`${QURAN}/translations/sowar_names?iso_code=${ui}`)]);
+    const languages = [...new Set(list.map((entry) => entry.language_iso_code))]
+      .map((code) => [code, nativeName(code) ?? list.find((entry) => entry.language_iso_code === code).title.split(" Translation")[0]])
+      .sort((a, b) => a[1].localeCompare(b[1]));
+    own.lang ??= firstOf(languages.map(([code]) => code), "en");
+    const choices = list.filter((entry) => entry.language_iso_code === own.lang);
+    if (!choices.some((entry) => entry.key === own.key)) own.key = choices[0].key;
+    own.aya = Math.min(own.aya, AYAT[own.sura - 1]);
+    const chosen = choices.find((entry) => entry.key === own.key);
+    const url = `${QURAN}/translation/aya/${own.key}/${own.sura}/${own.aya}`;
+    const answer = await get(url);
+    const verse = answer.body.result;
+    return {
+      url, answer,
+      hint: word("quranHint").replace("{n}", list.length).replace("{m}", languages.length),
+      fields: [
+        select(word("language"), languages, own.lang, (value) => { own.lang = value; }),
+        select(word("translation"), choices.map((entry) => [entry.key, entry.title.split(" - ").slice(1).join(" - ") || entry.title]), own.key, (value) => { own.key = value; }),
+        select(word("sura"), Object.entries(names.body).map(([number, name]) => [number, `${number}. ${name}`]), String(own.sura), (value) => { own.sura = Number(value); own.aya = 1; }),
+        stepper(word("aya"), own.aya, AYAT[own.sura - 1], (value) => { own.aya = value; }),
+      ],
+      view: [
+        h("p", { className: "ayah", lang: "ar", dir: "rtl" }, verse.arabic_text),
+        h("p", { className: "reading", lang: own.lang, dir: chosen.direction }, verse.translation),
+        verse.footnotes ? more(word("footnotes"), verse.footnotes, own.lang, chosen.direction) : null,
+        credit("QuranEnc.com", `https://quranenc.com/en/browse/${own.key}/${own.sura}/${own.aya}`, chosen.title, `${word("version")} ${chosen.version}`),
+      ],
+      code: { root: "result", name: "result", print: ["arabic_text", "translation"] },
+    };
+  },
+
+  async hadith(own) {
+    const languages = (await get(`${HADITH}/languages`)).body.map((entry) => [entry.code, entry.native]);
+    own.lang ??= firstOf(languages.map(([code]) => code), "en");
+    const topics = (await get(`${HADITH}/categories/roots?language=${own.lang}`)).body.filter((topic) => Number(topic.hadeeths_count) > 0);
+    const topic = topics.find((entry) => entry.id === own.topic) ?? topics[0];
+    own.topic = topic.id;
+    own.number = Math.min(own.number, Number(topic.hadeeths_count));
+    const list = (await get(`${HADITH}/hadeeths/list?language=${own.lang}&category_id=${own.topic}&page=${own.number}&per_page=1`)).body;
+    const total = Number(list.meta.total_items);
+    const url = `${HADITH}/hadeeths/one?language=${own.lang}&id=${list.data[0].id}`;
+    const answer = await get(url);
+    const hadith = answer.body;
+    return {
+      url, answer,
+      hint: word("hadithHint").replace("{m}", languages.length),
+      fields: [
+        select(word("language"), languages.sort((a, b) => a[1].localeCompare(b[1])), own.lang, (value) => { own.lang = value; }),
+        select(word("topic"), topics.map((entry) => [entry.id, `${entry.title} (${entry.hadeeths_count})`]), own.topic, (value) => { own.topic = value; own.number = 1; }),
+        stepper(word("hadith"), own.number, total, (value) => { own.number = value; }),
+      ],
+      view: [
+        h("p", { className: "reading reading--clamp", lang: own.lang, dir: direction(own.lang) }, hadith.hadeeth),
+        hadith.explanation ? more(word("explanation"), hadith.explanation, own.lang, direction(own.lang)) : null,
+        credit("HadeethEnc.com", `https://hadeethenc.com/${own.lang}/browse/hadith/${hadith.id}`, hadith.grade, hadith.attribution),
+      ],
+      code: { root: null, name: "hadith", print: ["hadeeth", "grade"] },
+    };
+  },
+
+  async library(own) {
+    const home = (await get(`${LIBRARY}/main/home/json`)).body.data.filter((entry) => entry.active && entry.total_items > 0);
+    const languages = home.map((entry) => [entry.language_code, `${nativeName(entry.language_code) ?? entry.title} (${entry.total_items.toLocaleString("en")})`]).sort((a, b) => a[1].localeCompare(b[1]));
+    own.lang ??= firstOf(languages.map(([code]) => code), "en");
+    const blocks = (await get(`${LIBRARY}/main/sitecontent/${own.lang}/${own.lang}/json`)).body;
+    const types = TYPES.map((type) => blocks.find((block) => block.block_name === type)).filter(Boolean);
+    const type = types.find((block) => block.block_name === own.type) ?? types[0];
+    own.type = type.block_name;
+    const pages = Math.ceil(type.items_count / 4);
+    own.page = Math.min(own.page, pages);
+    const url = `${LIBRARY}/main/${own.type}/${own.lang}/${own.lang}/${own.page}/4/json`;
+    const answer = await get(url);
+    return {
+      url, answer,
+      hint: word("libraryHint").replace("{m}", languages.length),
+      fields: [
+        select(word("language"), languages, own.lang, (value) => { own.lang = value; own.page = 1; }),
+        select(word("type"), types.map((block) => [block.block_name, `${word(block.block_name)} (${block.items_count.toLocaleString("en")})`]), own.type, (value) => { own.type = value; own.page = 1; }),
+        stepper(word("page"), own.page, pages, (value) => { own.page = value; }),
+      ],
+      view: [
+        h("ul", { className: "shelf", lang: own.lang, dir: direction(own.lang) }, answer.body.data.map((item) => {
+          const people = [...new Set((item.prepared_by ?? []).map((person) => person.title).filter(Boolean))].slice(0, 2).join(" · ");
+          const file = item.attachments?.[0];
+          return h("li", {},
+            h("span", {}, h("b", {}, item.title), people ? h("small", {}, people) : null),
+            file ? h("a", { href: file.url, dir: "ltr" }, `${file.extension_type}${/^0 /.test(file.size ?? "0 ") ? "" : ` ${file.size}`}`) : null);
+        })),
+        credit("IslamHouse.com", `https://islamhouse.com/${own.lang}/${own.type}/`, word("keyNote")),
+      ],
+      code: { root: "data", name: "item", each: true, print: ["title"] },
+    };
+  },
+};
+
+const credit = (name, href, ...parts) =>
+  h("p", { className: "credit" }, h("strong", {}, h("a", { href }, name)), ...parts.filter(Boolean).map((part) => h("span", {}, h("bdi", {}, part))));
+
+const more = (label, text, lang, dir) => h("details", {}, h("summary", {}, label), h("p", { lang, dir }, text));
+
+function select(label, options, value, change) {
+  const field = h("select", { onchange: () => { change(field.value); run(); } }, options.map(([key, name]) => h("option", { value: key, selected: key === value }, name)));
+  return h("label", {}, label, field);
+}
+
+function stepper(label, value, max, change) {
+  const go = (next) => { change(Math.min(max, Math.max(1, next || 1))); run(); };
+  // The label names the number field, not the first button beside it.
+  const input = h("input", { type: "number", id: "number", min: 1, max, value, inputMode: "numeric", onchange: () => go(Number(input.value)) });
+  return h("div", { className: "field" },
+    h("label", { htmlFor: "number" }, `${label} (1–${max.toLocaleString("en")})`),
+    h("div", { className: "stepper", dir: "ltr" },
+      h("button", { type: "button", disabled: value <= 1, ariaLabel: word("previous"), onclick: () => go(value - 1) }, "‹"),
+      input,
+      h("button", { type: "button", disabled: value >= max, ariaLabel: word("next"), onclick: () => go(value + 1) }, "›")));
+}
+
+// ---------------------------------------------------------------- the code to copy
+
+const codes = {
+  JavaScript: (url, { root, name, each, print }) => [
+    `const response = await fetch("${url}");`,
+    root ? `const { ${root} } = await response.json();` : `const ${name} = await response.json();`,
+    each ? `for (const ${name} of ${root}) {\n  console.log(${name}.title, ${name}.attachments[0]?.url);\n}` : print.map((field) => `console.log(${name}.${field});`).join("\n"),
+  ].join("\n"),
+  Python: (url, { root, name, each, print }) => [
+    "import requests  # pip install requests", "",
+    `${each ? root : name} = requests.get("${url}", timeout=30).json()${root ? `["${root}"]` : ""}`,
+    each ? `for ${name} in ${root}:\n    files = ${name}["attachments"]\n    print(${name}["title"], files[0]["url"] if files else "")` : print.map((field) => `print(${name}["${field}"])`).join("\n"),
+  ].join("\n"),
+  Dart: (url, { root, name, each, print }) => [
+    "import 'dart:convert';", "import 'package:http/http.dart' as http; // flutter pub add http", "",
+    "Future<void> main() async {",
+    `  final response = await http.get(Uri.parse('${url}'));`,
+    `  final ${each ? root : name} = jsonDecode(utf8.decode(response.bodyBytes))${root ? `['${root}']` : ""};`,
+    each ? `  for (final ${name} in ${root}) {\n    final files = ${name}['attachments'] as List;\n    print('\${${name}['title']} \${files.isEmpty ? '' : files.first['url']}');\n  }` : print.map((field) => `  print(${name}['${field}']);`).join("\n"),
+    "}",
+  ].join("\n"),
+  Kotlin: (url, { root, name, each, print }) => [
+    "import java.net.URI", "import org.json.JSONObject", "",
+    "// On Android, call this away from the main thread.", "fun main() {",
+    `    val answer = JSONObject(URI("${url}").toURL().readText())`,
+    each
+      ? `    val ${root} = answer.getJSONArray("${root}")\n    for (i in 0 until ${root}.length()) {\n        val ${name} = ${root}.getJSONObject(i)\n        val file = ${name}.getJSONArray("attachments").optJSONObject(0)\n        println(${name}.getString("title") + " " + (file?.getString("url") ?: ""))\n    }`
+      : [root ? `    val ${name} = answer.getJSONObject("${root}")` : null, ...print.map((field) => `    println(${root ? name : "answer"}.getString("${field}"))`)].filter(Boolean).join("\n"),
+    "}",
+  ].join("\n"),
+  PHP: (url, { root, name, each, print }) => [
+    "<?php",
+    `$${each ? root : name} = json_decode(file_get_contents("${url}"), true)${root ? `["${root}"]` : ""};`,
+    each ? `foreach ($${root} as $${name}) {\n    echo $${name}["title"], " ", $${name}["attachments"][0]["url"] ?? "", PHP_EOL;\n}` : print.map((field) => `echo $${name}["${field}"], PHP_EOL;`).join("\n"),
+  ].join("\n"),
+  cURL: (url) => `curl "${url}"`,
+  JSON: (url, shape, body) => JSON.stringify(body, null, 2),
+};
+
+let shown = null;
+function showCode() {
+  if (shown) $("[data-code]").textContent = codes[state.code](shown.url, shown.code, shown.answer.body);
+}
+
+// ---------------------------------------------------------------- running a request
+
+let turn = 0;
+async function run() {
+  const mine = ++turn;
+  const panel = $("[data-playground]");
+  const preview = $("[data-preview]");
+  panel.dataset.source = state.source;
+  preview.setAttribute("aria-busy", "true");
+  try {
+    const result = await sources[state.source](state[state.source]);
+    if (mine !== turn) return;
+    // Rebuilding the fields loses the keyboard position, so it is put back on the same control.
+    const controls = "select, input, button";
+    const focused = [...$("[data-fields]").querySelectorAll(controls)].indexOf(document.activeElement);
+    $("[data-fields]").replaceChildren(...result.fields);
+    if (focused >= 0) $("[data-fields]").querySelectorAll(controls)[focused]?.focus({ preventScroll: true });
+    $("[data-hint]").textContent = result.hint;
+    $("[data-url]").textContent = result.url;
+    $("[data-meta]").textContent = `${result.answer.ms} ms · ${(result.answer.bytes / 1024).toFixed(1)} KB`;
+    preview.replaceChildren(...result.view.filter(Boolean));
+    shown = result;
+    showCode();
+  } catch (error) {
+    if (mine !== turn) return;
+    // "There is no Data" is an answer, not a broken connection.
+    const empty = /no data/i.test(error.message);
+    preview.replaceChildren(...[
+      h("p", { className: "problem" }, word(empty ? "empty" : "failed")),
+      empty ? null : h("p", { className: "problem", dir: "ltr" }, String(error.message)),
+      empty ? null : h("p", { style: "text-align:center" }, h("button", { type: "button", className: "chip", onclick: run }, word("retry"))),
+    ].filter(Boolean));
+  } finally {
+    if (mine === turn) preview.setAttribute("aria-busy", "false");
+  }
+}
+
+/** Arrow keys move between tabs, as people using a keyboard or a screen reader expect. */
+function tabs(list, buttons, choose) {
+  const activate = (button) => {
+    for (const other of buttons) {
+      other.setAttribute("aria-selected", String(other === button));
+      other.tabIndex = other === button ? 0 : -1;
+    }
+    choose(button);
+  };
+  for (const button of buttons) button.onclick = () => activate(button);
+  list.onkeydown = (event) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+    const at = buttons.indexOf(document.activeElement);
+    if (!step || at < 0) return;
+    event.preventDefault();
+    const next = buttons[(at + step + buttons.length) % buttons.length];
+    next.focus();
+    activate(next);
+  };
+}
+
+const sourceButtons = [...document.querySelectorAll("[data-source-tab]")];
+tabs($(".tabs"), sourceButtons, (button) => {
+  state.source = button.dataset.sourceTab;
+  run();
+});
+for (const button of sourceButtons) {
+  const active = button.dataset.sourceTab === state.source;
+  button.setAttribute("aria-selected", String(active));
+  button.tabIndex = active ? 0 : -1;
+}
+
+const codeButtons = Object.keys(codes).map((name) => h("button", { type: "button", role: "tab", "aria-selected": String(name === state.code), tabIndex: name === state.code ? 0 : -1 }, name));
+$("[data-code-tabs]").append(...codeButtons);
+tabs($("[data-code-tabs]"), codeButtons, (button) => {
+  state.code = button.textContent;
+  showCode();
+});
+
+async function copy(button, text) {
+  await navigator.clipboard.writeText(text);
+  const label = button.querySelector("span");
+  label.textContent = word("copied");
+  setTimeout(() => { label.textContent = word("copy"); }, 1600);
+}
+$("[data-copy]").onclick = (event) => copy(event.currentTarget, $("[data-code]").textContent);
+for (const button of document.querySelectorAll("[data-copy-next]")) button.onclick = () => copy(button, button.closest(".code").querySelector("code").textContent);
+
+// ---------------------------------------------------------------- lists below the panel
+
+function showStarters() {
+  $("[data-starters]").replaceChildren(...STARTERS.map(({ dir, title, text, stack, demo }) => {
+    const at = ui === "ar" ? 1 : 0;
+    return h("li", {},
+      h("a", { href: `${REPO}/tree/main/examples/${dir}` }, title[at]),
+      h("span", {}, text[at], demo ? " " : null, demo ? h("a", { href: `examples/${dir}/` }, word("open")) : null),
+      h("small", { dir: "ltr" }, stack));
+  }));
+}
+
+async function showUpdates() {
+  const box = $("[data-updates]");
+  try {
+    const latest = [...(await translations())].sort((a, b) => b.last_update - a.last_update).slice(0, 7);
+    const date = new Intl.DateTimeFormat(ui === "ar" ? "ar-u-nu-latn-ca-gregory" : "en", { day: "numeric", month: "short", year: "numeric" });
+    box.replaceChildren(...latest.map((entry) => h("li", {},
+      h("b", {}, h("bdi", { lang: "en" }, entry.title)),
+      h("span", {}, `${entry.version} · ${date.format(entry.last_update * 1000)}`))));
+  } catch {
+    box.replaceChildren(h("li", {}, h("span", {}, word("failed"))));
+  }
+}
+
+const probes = [
+  ["QuranEnc.com", `${QURAN}/translation/aya/english_saheeh/1/1`],
+  ["HadeethEnc.com", `${HADITH}/languages`],
+  ["IslamHouse.com", `${LIBRARY}/main/sitecontent/en/en/json`],
+];
+function showStatus() {
+  $("[data-status]").replaceChildren(...probes.map(([name, url]) => {
+    const outcome = h("span", {}, word("checking"));
+    request(url).then(
+      ({ ms }) => { outcome.dataset.state = "ok"; outcome.textContent = `${word("works")} · ${ms} ms`; },
+      () => { outcome.dataset.state = "bad"; outcome.textContent = word("down"); });
+    return h("li", {}, h("b", { dir: "ltr" }, name), outcome);
+  }));
+}
+$("[data-status-again]").onclick = showStatus;
+
+// ---------------------------------------------------------------- language and theme
+
+function translate() {
+  document.documentElement.lang = ui;
+  document.documentElement.dir = ui === "ar" ? "rtl" : "ltr";
+  for (const node of document.querySelectorAll("[data-i18n]")) {
+    node.dataset.en ??= node.textContent;
+    node.textContent = ui === "ar" ? AR[node.dataset.i18n] : node.dataset.en;
+  }
+  for (const node of document.querySelectorAll("[data-i18n-label]")) {
+    node.dataset.en ??= node.ariaLabel;
+    node.ariaLabel = ui === "ar" ? AR[node.dataset.i18nLabel] : node.dataset.en;
+  }
+  for (const image of document.querySelectorAll("[data-badge]")) image.src = `assets/badges/${image.dataset.badge}${ui === "ar" ? "-ar" : ""}.svg`;
+  const toggle = $("[data-lang-toggle]");
+  toggle.textContent = ui === "ar" ? "English" : "العربية";
+  toggle.lang = ui === "ar" ? "en" : "ar";
+}
+$("[data-lang-toggle]").onclick = () => {
+  ui = ui === "ar" ? "en" : "ar";
+  localStorageSet("ui", ui);
+  translate();
+  showStarters();
+  showUpdates();
+  showStatus();
+  run();
+};
+$("[data-theme-toggle]").onclick = () => {
+  const dark = getComputedStyle(document.documentElement).colorScheme === "dark";
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  localStorageSet("theme", document.documentElement.dataset.theme);
+};
+
+translate();
+showStarters();
+run();
+showUpdates();
+showStatus();

@@ -1,0 +1,43 @@
+name: Add your project to the showcase
+description: An app, a website, a bot or a tool that uses this content
+title: "Showcase: "
+labels: ["showcase"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Name of the project
+    validations: { required: true }
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      placeholder: The website, the store page or the repository
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What does it do, in one or two sentences?
+    validations: { required: true }
+  - type: checkboxes
+    id: content
+    attributes:
+      label: Which content does it use?
+      options:
+        - label: Quran translations (QuranEnc.com)
+        - label: Hadiths (HadeethEnc.com)
+        - label: Books, articles, audio or video (IslamHouse.com)
+  - type: input
+    id: languages
+    attributes:
+      label: Languages of the project
+      placeholder: Arabic, English, French
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: Please confirm
+      options:
+        - label: I own this project or work on it, and I agree to list it.
+          required: true
+        - label: The text is shown as published, and its source is named.
+          required: true

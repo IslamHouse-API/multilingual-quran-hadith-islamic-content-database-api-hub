@@ -1,0 +1,410 @@
+{
+  "info": {
+    "name": "QuranEnc.com API",
+    "description": "Public, read-only API (plus a note-submission endpoint) for the translations of the meanings of the Noble Quran published on QuranEnc.com. No authentication is required. CORS is open (Access-Control-Allow-Origin: *). Human-readable docs: https://quranenc.com/en/home/api . Agent-oriented summary: https://quranenc.com/llms.txt",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://quranenc.com/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Translations",
+      "item": [
+        {
+          "name": "List all available translations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/list",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "localization",
+                  "value": "en",
+                  "description": "Locale for `title` and `description` (see /translations/locales). Defaults to en.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "List available translations for one language",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/list/:language",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "list",
+                ":language"
+              ],
+              "query": [
+                {
+                  "key": "localization",
+                  "value": "en",
+                  "description": "Locale for `title` and `description` (see /translations/locales). Defaults to en.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "language",
+                  "value": "es",
+                  "description": "Language ISO code of the translations to return (see /translations/languages)."
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List the ISO codes of languages that have translations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/languages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "languages"
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Map between language names and ISO codes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/isocodes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "isocodes"
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "List locales accepted by the `localization` parameter",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/locales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "locales"
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Get the current version of one translation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/updates?key=english_saheeh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "updates"
+              ],
+              "query": [
+                {
+                  "key": "key",
+                  "value": "english_saheeh",
+                  "description": "Translation key"
+                }
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "List translation versions, optionally only those updated since a timestamp",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/versions/:from",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "versions",
+                ":from"
+              ],
+              "variable": [
+                {
+                  "key": "from",
+                  "value": "0",
+                  "description": "Unix timestamp; use 0 to return all."
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ayat",
+      "item": [
+        {
+          "name": "Get every aya of a sura in a translation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translation/sura/:translation_key/:sura_number",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translation",
+                "sura",
+                ":translation_key",
+                ":sura_number"
+              ],
+              "variable": [
+                {
+                  "key": "translation_key",
+                  "value": "english_saheeh",
+                  "description": "Translation key, the `key` field from /translations/list."
+                },
+                {
+                  "key": "sura_number",
+                  "value": "1",
+                  "description": "Sura number"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get a single aya in a translation",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translation/aya/:translation_key/:sura_number/:aya_number",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translation",
+                "aya",
+                ":translation_key",
+                ":sura_number",
+                ":aya_number"
+              ],
+              "query": [
+                {
+                  "key": "without_footnotes_symbols",
+                  "value": "",
+                  "description": "If set to 1, footnote markers like [1] and * are stripped from `translation`.",
+                  "disabled": true
+                }
+              ],
+              "variable": [
+                {
+                  "key": "translation_key",
+                  "value": "english_saheeh",
+                  "description": "Translation key, the `key` field from /translations/list."
+                },
+                {
+                  "key": "sura_number",
+                  "value": "1",
+                  "description": "Sura number"
+                },
+                {
+                  "key": "aya_number",
+                  "value": "1",
+                  "description": "Aya number within the sura (starts at 1)"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sura names",
+      "item": [
+        {
+          "name": "List ISO codes that have localized sura names",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/sowar_locales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "sowar_locales"
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Get the names of all 114 suras in a language",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/translations/sowar_names",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "sowar_names"
+              ],
+              "query": [
+                {
+                  "key": "iso_code",
+                  "value": "en",
+                  "description": "One of the codes from /translations/sowar_locales. Defaults to en.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notes",
+      "item": [
+        {
+          "name": "Submit a note or correction for one aya of a translation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"translation_key\": \"<translation_key>\",\n  \"sura\": \"<sura>\",\n  \"aya\": \"<aya>\",\n  \"note\": \"<note>\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/translations/note",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "translations",
+                "note"
+              ],
+              "variable": []
+            },
+            "description": "Sends feedback to the translation's reviewers. Only call this when a person has explicitly asked to submit feedback."
+          }
+        }
+      ]
+    }
+  ]
+}

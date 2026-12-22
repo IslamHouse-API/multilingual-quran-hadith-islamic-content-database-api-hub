@@ -1,0 +1,272 @@
+{
+  "info": {
+    "name": "HadeethEnc.com API",
+    "description": "[HadeethEnc.com](https://hadeethenc.com) API\n\n# Overview\n\nHadeethEnc is a project aims to provide simplified explanations and clear translation of the authentic Prophetic (Prophet Muhammad ﷺ) hadiths.\n\n#### Contents of the project can be used, with the following terms and conditions:\n\n- **Required:** Preserve the integrity of the translated text without any modifications that alter its intended meaning, clearly credit **HadeethEnc.com** as the source, and do not display inappropriate ads alongside the content.\n- **Allowed Usage:** You may download and store the content for offline usage within your applications or platforms. Commercial use in paid apps is also permitted, provided the Hadith translations remain free to access and are not placed behind a paywall.\n- **Recommended:** Display the translation version number (when applicable), retain version metadata in your files/database (if you republish the downloaded files), sync with the latest updates, and report any translation notes to HadeethEnc.com.\n\n_**Hint**_: to download the whole content in different formats in all languages, use this link: https://hadeethenc.com/en/home#downloads\n\n# Usage\n\nPublic, read-only API. No authentication is required. CORS is open (`Access-Control-Allow-Origin: *`). Numeric values (ids, counts) are returned as strings. Requests that find nothing answer with an error status (usually 404) and a body of `\"\"`.\n\n- Human-readable docs: https://hadeethenc.com/en/api-docs\n- Agent-oriented summary: https://hadeethenc.com/llms.txt\n- MCP server: https://hadeethenc.com/mcp/",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://hadeethenc.com/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Languages",
+      "item": [
+        {
+          "name": "List all available languages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/languages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "languages"
+              ],
+              "variable": []
+            },
+            "description": "All languages of HadeethEnc.com with their ISO codes and native names."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "item": [
+        {
+          "name": "List all categories in a language",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/list?language=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "Language ISO code (see /languages). `ar` is the Arabic original."
+                }
+              ],
+              "variable": []
+            },
+            "description": "Main categories and their sub-categories at every level. Build the tree with parent_id."
+          }
+        },
+        {
+          "name": "List the main (root) categories in a language",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/roots?language=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "roots"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "Language ISO code (see /languages). `ar` is the Arabic original."
+                }
+              ],
+              "variable": []
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Hadeeths",
+      "item": [
+        {
+          "name": "List the hadeeths of a category, page by page",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hadeeths/list?language=en&category_id=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hadeeths",
+                "list"
+              ],
+              "query": [
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "Language ISO code (see /languages). `ar` is the Arabic original."
+                },
+                {
+                  "key": "category_id",
+                  "value": "1",
+                  "description": "Category id (see /categories/list)."
+                },
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Page number.",
+                  "disabled": true
+                },
+                {
+                  "key": "per_page",
+                  "value": "20",
+                  "description": "Hadeeths per page.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Hadeeths of the category and of its sub-categories that are available in the language. Get full details with /hadeeths/one."
+          }
+        },
+        {
+          "name": "Get the details of one hadeeth",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hadeeths/one?id=2962",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hadeeths",
+                "one"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "2962",
+                  "description": "Hadeeth id."
+                },
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "Language ISO code (see /languages). Defaults to `ar`, the Arabic original.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "In Arabic the response holds every part (title, text, explanation, benefits, word meanings, references). In a translation it holds the translated parts followed by the Arabic original of each part (*_ar fields); references and word meanings are not translated."
+          }
+        },
+        {
+          "name": "Get the details of several hadeeths",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hadeeths/multiple?ids=2962,4560",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hadeeths",
+                "multiple"
+              ],
+              "query": [
+                {
+                  "key": "ids",
+                  "value": "2962,4560",
+                  "description": "Comma-separated hadeeth ids."
+                },
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "Language ISO code (see /languages). Defaults to `ar`, the Arabic original.",
+                  "disabled": true
+                }
+              ],
+              "variable": []
+            },
+            "description": "Each item is the object /hadeeths/one returns. Ids that do not exist or are not translated into the language are left out."
+          }
+        },
+        {
+          "name": "Search the hadeeths of a language",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/hadeeths/search?phrase=intention&language=en",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "hadeeths",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "phrase",
+                  "value": "intention",
+                  "description": "Search phrase, 3 to 120 characters."
+                },
+                {
+                  "key": "language",
+                  "value": "en",
+                  "description": "Language ISO code to search in (see /languages)."
+                }
+              ],
+              "variable": []
+            },
+            "description": "Searches for a keyword or phrase. In Arabic the phrase is normalised, so it matches with or without diacritics."
+          }
+        }
+      ]
+    }
+  ]
+}

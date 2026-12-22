@@ -1,0 +1,667 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "HadeethEnc.com API",
+    "version": "1.0.0",
+    "description": "[HadeethEnc.com](https://hadeethenc.com) API\n\n# Overview\n\nHadeethEnc is a project aims to provide simplified explanations and clear translation of the authentic Prophetic (Prophet Muhammad ﷺ) hadiths.\n\n#### Contents of the project can be used, with the following terms and conditions:\n\n- **Required:** Preserve the integrity of the translated text without any modifications that alter its intended meaning, clearly credit **HadeethEnc.com** as the source, and do not display inappropriate ads alongside the content.\n- **Allowed Usage:** You may download and store the content for offline usage within your applications or platforms. Commercial use in paid apps is also permitted, provided the Hadith translations remain free to access and are not placed behind a paywall.\n- **Recommended:** Display the translation version number (when applicable), retain version metadata in your files/database (if you republish the downloaded files), sync with the latest updates, and report any translation notes to HadeethEnc.com.\n\n_**Hint**_: to download the whole content in different formats in all languages, use this link: https://hadeethenc.com/en/home#downloads\n\n# Usage\n\nPublic, read-only API. No authentication is required. CORS is open (`Access-Control-Allow-Origin: *`). Numeric values (ids, counts) are returned as strings. Requests that find nothing answer with an error status (usually 404) and a body of `\"\"`.\n\n- Human-readable docs: https://hadeethenc.com/en/api-docs\n- Agent-oriented summary: https://hadeethenc.com/llms.txt\n- MCP server: https://hadeethenc.com/mcp/",
+    "contact": {
+      "name": "HadeethEnc",
+      "url": "https://hadeethenc.com/en/home/contact"
+    }
+  },
+  "externalDocs": {
+    "description": "API documentation",
+    "url": "https://hadeethenc.com/en/api-docs"
+  },
+  "servers": [
+    {
+      "url": "https://hadeethenc.com/api/v1"
+    }
+  ],
+  "security": [],
+  "tags": [
+    {
+      "name": "Languages",
+      "description": "Available languages"
+    },
+    {
+      "name": "Categories",
+      "description": "The category tree"
+    },
+    {
+      "name": "Hadeeths",
+      "description": "Hadeeth lists, details and search"
+    }
+  ],
+  "paths": {
+    "/languages": {
+      "get": {
+        "tags": [
+          "Languages"
+        ],
+        "operationId": "listLanguages",
+        "summary": "List all available languages",
+        "description": "All languages of HadeethEnc.com with their ISO codes and native names.",
+        "responses": {
+          "200": {
+            "description": "Available languages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Language"
+                  }
+                },
+                "example": [
+                  {
+                    "code": "ar",
+                    "native": "عربي"
+                  },
+                  {
+                    "code": "en",
+                    "native": "English"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/list": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listCategories",
+        "summary": "List all categories in a language",
+        "description": "Main categories and their sub-categories at every level. Build the tree with parent_id.",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "description": "Language ISO code (see /languages). `ar` is the Arabic original.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/categories/roots": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listRootCategories",
+        "summary": "List the main (root) categories in a language",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "description": "Language ISO code (see /languages). `ar` is the Arabic original.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Main categories (parent_id is always null)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/hadeeths/list": {
+      "get": {
+        "tags": [
+          "Hadeeths"
+        ],
+        "operationId": "listHadeethsByCategory",
+        "summary": "List the hadeeths of a category, page by page",
+        "description": "Hadeeths of the category and of its sub-categories that are available in the language. Get full details with /hadeeths/one.",
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "description": "Language ISO code (see /languages). `ar` is the Arabic original.",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "en"
+              ]
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": true,
+            "description": "Category id (see /categories/list).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "examples": [
+                "1"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Page number.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Hadeeths per page.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of hadeeths",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HadeethPage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown category, or no hadeeths of the category in that language. Body: \"\"."
+          }
+        }
+      }
+    },
+    "/hadeeths/one": {
+      "get": {
+        "tags": [
+          "Hadeeths"
+        ],
+        "operationId": "getHadeeth",
+        "summary": "Get the details of one hadeeth",
+        "description": "In Arabic the response holds every part (title, text, explanation, benefits, word meanings, references). In a translation it holds the translated parts followed by the Arabic original of each part (*_ar fields); references and word meanings are not translated.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "description": "Hadeeth id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$",
+              "examples": [
+                "2962"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "description": "Language ISO code (see /languages). Defaults to `ar`, the Arabic original.",
+            "schema": {
+              "type": "string",
+              "default": "ar",
+              "examples": [
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hadeeth",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Hadeeth"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The id does not exist, or the hadeeth is not translated into that language. Body: \"\"."
+          }
+        }
+      }
+    },
+    "/hadeeths/multiple": {
+      "get": {
+        "tags": [
+          "Hadeeths"
+        ],
+        "operationId": "getHadeeths",
+        "summary": "Get the details of several hadeeths",
+        "description": "Each item is the object /hadeeths/one returns. Ids that do not exist or are not translated into the language are left out.",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "Comma-separated hadeeth ids.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+(,[0-9]+)*$",
+              "examples": [
+                "2962,4560"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "description": "Language ISO code (see /languages). Defaults to `ar`, the Arabic original.",
+            "schema": {
+              "type": "string",
+              "default": "ar",
+              "examples": [
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The hadeeths, in the order of ids (may be empty)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Hadeeth"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/hadeeths/search": {
+      "get": {
+        "tags": [
+          "Hadeeths"
+        ],
+        "operationId": "searchHadeeths",
+        "summary": "Search the hadeeths of a language",
+        "description": "Searches for a keyword or phrase. In Arabic the phrase is normalised, so it matches with or without diacritics.",
+        "parameters": [
+          {
+            "name": "phrase",
+            "in": "query",
+            "required": true,
+            "description": "Search phrase, 3 to 120 characters.",
+            "schema": {
+              "type": "string",
+              "minLength": 3,
+              "maxLength": 120,
+              "examples": [
+                "intention"
+              ]
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": true,
+            "description": "Language ISO code to search in (see /languages).",
+            "schema": {
+              "type": "string",
+              "examples": [
+                "en"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching hadeeths",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SearchResult"
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Nothing matched (no body)."
+          },
+          "400": {
+            "description": "The phrase is shorter than 3 or longer than 120 characters. Body: \"\"."
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "responses": {
+      "NotFound": {
+        "description": "Nothing found for the language. Body: \"\"."
+      }
+    },
+    "schemas": {
+      "Language": {
+        "type": "object",
+        "required": [
+          "code",
+          "native"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "ISO code",
+            "examples": [
+              "en"
+            ]
+          },
+          "native": {
+            "type": "string",
+            "description": "Native name",
+            "examples": [
+              "English"
+            ]
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "hadeeths_count",
+          "parent_id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title in the requested language"
+          },
+          "hadeeths_count": {
+            "type": "string",
+            "pattern": "^[0-9]+$",
+            "description": "Number of hadeeths in the category"
+          },
+          "parent_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Parent category id; null for a main category"
+          }
+        }
+      },
+      "HadeethSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "translations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ISO codes of the languages the hadeeth is available in"
+          }
+        }
+      },
+      "HadeethPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HadeethSummary"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "current_page": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              },
+              "last_page": {
+                "type": "integer"
+              },
+              "total_items": {
+                "type": "integer"
+              },
+              "per_page": {
+                "type": [
+                  "string",
+                  "integer"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "WordMeaning": {
+        "type": "object",
+        "properties": {
+          "word": {
+            "type": "string"
+          },
+          "meaning": {
+            "type": "string"
+          }
+        }
+      },
+      "Hadeeth": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "hadeeth",
+          "attribution",
+          "grade",
+          "explanation",
+          "hints",
+          "categories",
+          "translations"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "hadeeth": {
+            "type": "string",
+            "description": "Full hadeeth text (matn), with its introduction"
+          },
+          "hadeeth_intro": {
+            "type": "string",
+            "description": "Only when the text has one: the introduction (chain / narrator part)"
+          },
+          "attribution": {
+            "type": "string",
+            "description": "Who reported it"
+          },
+          "grade": {
+            "type": "string",
+            "description": "Authenticity grade"
+          },
+          "explanation": {
+            "type": "string",
+            "description": "Simplified explanation"
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Benefits drawn from the hadeeth; may be empty when not translated"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            },
+            "description": "Category ids"
+          },
+          "translations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "ISO codes of the languages the hadeeth is available in"
+          },
+          "words_meanings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordMeaning"
+            },
+            "description": "Arabic only"
+          },
+          "reference": {
+            "type": "string",
+            "description": "Arabic only: sources, one per line"
+          },
+          "hadeeth_ar": {
+            "type": "string",
+            "description": "Translations only: Arabic text"
+          },
+          "hadeeth_intro_ar": {
+            "type": "string",
+            "description": "Translations only: Arabic introduction"
+          },
+          "explanation_ar": {
+            "type": "string",
+            "description": "Translations only: Arabic explanation"
+          },
+          "hints_ar": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Translations only: Arabic benefits"
+          },
+          "words_meanings_ar": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WordMeaning"
+            },
+            "description": "Translations only: Arabic word meanings"
+          },
+          "attribution_ar": {
+            "type": "string",
+            "description": "Translations only: Arabic attribution"
+          },
+          "grade_ar": {
+            "type": "string",
+            "description": "Translations only: Arabic grade"
+          }
+        }
+      },
+      "SearchResult": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "hadith_text",
+          "hadith_text_highlights"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9]+$"
+          },
+          "title": {
+            "type": "string"
+          },
+          "hadith_text": {
+            "type": "string",
+            "description": "Hadeeth text without markup"
+          },
+          "hadith_text_highlights": {
+            "type": "string",
+            "description": "Same text with matched words wrapped in <mark> tags"
+          }
+        }
+      }
+    }
+  }
+}

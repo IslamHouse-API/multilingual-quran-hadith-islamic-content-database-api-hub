@@ -1,0 +1,19 @@
+{
+  "name": "islamic-content-typescript-example",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node index.ts",
+    "check": "tsc --noEmit --strict --module nodenext --target es2023 --erasableSyntaxOnly --allowImportingTsExtensions index.ts"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "islamic-content-sdk": "^1.0.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,2918 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "IslamHouse.com API",
+    "version": "3.0.0",
+    "summary": "A free library about Islam: books, articles, fatwas, audio, video and Quran recitations in more than 130 languages.",
+    "description": "Read-only JSON API for everything published on [IslamHouse.com](https://islamhouse.com). Free for commercial and non-commercial projects, without registration.\n\n- **Key:** the public key is already part of the server address. It is the same for everyone.\n- **CORS** is open, so the API works directly from the browser.\n- **Two languages:** `slang` is the language of the content, `flang` is the language of the titles around it. An Arabic book can be listed with an English title.\n- **No results** are answered with HTTP 200 and `{\"error\":\"Error: There is no Data\"}`. Check for `error` before reading the answer.\n- **Files** (`PDF`, `DOCX`, `EPUB`, `MP3`, `MP4`) are direct links in `attachments`.\n- **Credit:** keep the text unaltered and name IslamHouse.com with the author or translator. Full policy in the [developer hub](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#readme).",
+    "contact": {
+      "name": "IslamHouse.com",
+      "email": "admin@islamhouse.com",
+      "url": "https://islamhouse.com"
+    }
+  },
+  "externalDocs": {
+    "description": "Original reference with sample answers",
+    "url": "https://documenter.getpostman.com/view/7929737/TzkyMfPc"
+  },
+  "servers": [
+    {
+      "url": "https://api3.islamhouse.com/v3/{key}",
+      "description": "Production",
+      "variables": {
+        "key": {
+          "default": "paV29H2gm56kvLPy",
+          "description": "Public key, the same for every developer."
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Browse content",
+      "description": "Books, articles, fatwas, audio, video and posters in more than 130 languages."
+    },
+    {
+      "name": "One item",
+      "description": "Everything about a single item."
+    },
+    {
+      "name": "Categories",
+      "description": "The subject tree and what it holds."
+    },
+    {
+      "name": "People",
+      "description": "Authors, translators, reviewers and publishers."
+    },
+    {
+      "name": "Languages",
+      "description": "Which languages exist and how to lay them out."
+    },
+    {
+      "name": "Quran recitations",
+      "description": "Recitations of the Noble Quran. For translations of its meanings use the QuranEnc API."
+    }
+  ],
+  "paths": {
+    "/main/sitecontent/{flang}/{slang}/json": {
+      "get": {
+        "tags": [
+          "Browse content"
+        ],
+        "operationId": "listTypes",
+        "summary": "Count the content of a language by type",
+        "description": "The best first call: it shows what exists in a language and gives the ready address of every list.",
+        "parameters": [
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TypeCount"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/{type}/{flang}/{slang}/{page}/{limit}/json": {
+      "get": {
+        "tags": [
+          "Browse content"
+        ],
+        "operationId": "listItems",
+        "summary": "List items by type and language",
+        "description": "Newest first. Every item comes with its files in `attachments`.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "books"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "description": "Items per page, 50 at most.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "links"
+                      ],
+                      "properties": {
+                        "links": {
+                          "$ref": "#/components/schemas/PageLinks"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Item"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-latest/{period}/{type}/{flang}/{slang}/{page}/{limit}/json": {
+      "get": {
+        "tags": [
+          "Browse content"
+        ],
+        "operationId": "listLatestItems",
+        "summary": "List recent additions",
+        "description": "Use it to keep an offline copy up to date instead of downloading everything again.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "path",
+            "required": true,
+            "description": "How far back to look.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year",
+                "all"
+              ]
+            },
+            "example": "year"
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "description": "Items per page, 50 at most.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "links"
+                      ],
+                      "properties": {
+                        "links": {
+                          "$ref": "#/components/schemas/PageLinks"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Item"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-highlights/{flang}/{slang}/json": {
+      "get": {
+        "tags": [
+          "Browse content"
+        ],
+        "operationId": "listHighlights",
+        "summary": "List featured items",
+        "description": "Items chosen by the editors for the home page of a language.",
+        "parameters": [
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Item"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-language-items-count/{type}/{flang}/{slang}/json": {
+      "get": {
+        "tags": [
+          "Browse content"
+        ],
+        "operationId": "countItems",
+        "summary": "Count the items of one type",
+        "description": "Returns the number only.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "books"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "items_count"
+                      ],
+                      "properties": {
+                        "items_count": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/home/json": {
+      "get": {
+        "tags": [
+          "Browse content"
+        ],
+        "operationId": "getStatistics",
+        "summary": "Totals for the whole library",
+        "description": "Items, languages and files, with the totals and the RSS address of each language.",
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "statistics",
+                        "data"
+                      ],
+                      "properties": {
+                        "statistics": {
+                          "type": "object",
+                          "properties": {
+                            "total_languages_items": {
+                              "type": "integer"
+                            },
+                            "languages_count": {
+                              "type": "integer"
+                            },
+                            "total_languages_files": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "language_code": {
+                                "type": "string"
+                              },
+                              "total_items": {
+                                "type": "integer"
+                              },
+                              "total_files": {
+                                "type": "integer"
+                              },
+                              "rss": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-item/{itemId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "One item"
+        ],
+        "operationId": "getItem",
+        "summary": "Get one item with its files",
+        "description": "Title, description, people and every downloadable file. Show the author and publisher from `prepared_by` next to the content.",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "Item number, the `id` of any listed item.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2847107
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ItemDetails"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-item-translations/{itemId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "One item"
+        ],
+        "operationId": "listItemTranslations",
+        "summary": "Find the same item in other languages",
+        "description": "Real translations of the work itself, each with its own number and files.",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "Item number, the `id` of any listed item.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2522
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ItemTranslation"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-item-tree/{itemId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "One item"
+        ],
+        "operationId": "listItemCategories",
+        "summary": "List the categories of an item",
+        "description": "An item can sit in several branches; entries of one branch share the same `prefix`.",
+        "parameters": [
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "description": "Item number, the `id` of any listed item.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2522
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/ItemCategory"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-object-category-tree/{flang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "getCategoryTree",
+        "summary": "Get the whole subject tree",
+        "description": "All subjects with their children in one answer (about 300 KB). Store it and refresh it once a day at most.",
+        "parameters": [
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CategoryNode"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/showall/{flang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listCategories",
+        "summary": "List all categories without nesting",
+        "description": "A flat list, handy for search and for menus.",
+        "parameters": [
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CategoryLink"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/viewcat/{categoryId}/{flang}/{slang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listChildCategories",
+        "summary": "List the children of a category",
+        "description": "Direct children only.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Category number, the `source_id` of a category.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5366
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "showall"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CategoryLink"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/viewitem/{categoryId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "getCategory",
+        "summary": "Get one category",
+        "description": "Name, description and parent.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Category number, the `source_id` of a category.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5366
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Category"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-sub-categories/{categoryId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "getCategoryWithChildren",
+        "summary": "Get a category with its subcategories",
+        "description": "The category and its direct children with the number of items in each.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Category number, the `source_id` of a category.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5366
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CategoryNode"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-category-items/{categoryId}/{type}/{flang}/{slang}/{page}/{limit}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listCategoryItems",
+        "summary": "List the items of a category",
+        "description": "Same answer as `listItems`, limited to one subject.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Category number, the `source_id` of a category.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5366
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "description": "Items per page, 50 at most.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "links"
+                      ],
+                      "properties": {
+                        "links": {
+                          "$ref": "#/components/schemas/PageLinks"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Item"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-category-types-available/{categoryId}/{flang}/{slang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listCategoryTypes",
+        "summary": "Count a category's items by type",
+        "description": "Shows only the types that exist, so your menu never has an empty entry.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Category number, the `source_id` of a category.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5366
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TypeCount"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-category-source-languages/{categoryId}/{type}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "operationId": "listCategoryLanguages",
+        "summary": "List the languages a category exists in",
+        "description": "Languages that have at least one item of the type.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Category number, the `source_id` of a category.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 5366
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Language"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-authors-data/{personType}/{kind}/{sort}/{flang}/{page}/{limit}/json": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "listAuthors",
+        "summary": "List authors and publishers",
+        "description": "Authors, translators, reviewers and publishers, ordered by number of works.",
+        "parameters": [
+          {
+            "name": "personType",
+            "in": "path",
+            "required": true,
+            "description": "`author` for people, `source` for publishers, `showall` for both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "author",
+                "source"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "description": "The role: `author`, `translator`, `reviewer`, `publisher` and others, or `showall`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "showall"
+          },
+          {
+            "name": "sort",
+            "in": "path",
+            "required": true,
+            "description": "Order by number of items.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "countdesc",
+                "countasc"
+              ]
+            },
+            "example": "countdesc"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "description": "Items per page, 50 at most.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "links"
+                      ],
+                      "properties": {
+                        "links": {
+                          "$ref": "#/components/schemas/PageLinks"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Author"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-author/{authorId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "getAuthor",
+        "summary": "Get one author or publisher",
+        "description": "Biography and number of works.",
+        "parameters": [
+          {
+            "name": "authorId",
+            "in": "path",
+            "required": true,
+            "description": "Number of an author, translator, reviewer or publisher.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8636
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Author"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-author-items/{authorId}/{type}/{flang}/{slang}/{page}/{limit}/json": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "listAuthorItems",
+        "summary": "List the works of an author",
+        "description": "Same answer as `listItems`, limited to one person or publisher.",
+        "parameters": [
+          {
+            "name": "authorId",
+            "in": "path",
+            "required": true,
+            "description": "Number of an author, translator, reviewer or publisher.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8636
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "page",
+            "in": "path",
+            "required": true,
+            "description": "Page number, starting at 1.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "example": 1
+          },
+          {
+            "name": "limit",
+            "in": "path",
+            "required": true,
+            "description": "Items per page, 50 at most.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "example": 10
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "data",
+                        "links"
+                      ],
+                      "properties": {
+                        "links": {
+                          "$ref": "#/components/schemas/PageLinks"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Item"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-author-types-avaliable/{authorId}/{flang}/{slang}/json": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "listAuthorTypes",
+        "summary": "Count an author's works by type",
+        "description": "The spelling `avaliable` is part of the address; keep it as it is.",
+        "parameters": [
+          {
+            "name": "authorId",
+            "in": "path",
+            "required": true,
+            "description": "Number of an author, translator, reviewer or publisher.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8636
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          },
+          {
+            "name": "slang",
+            "in": "path",
+            "required": true,
+            "description": "Source language (ISO code): the language of the content itself. `showall` returns every language.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TypeCount"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-author-available-languages/{authorId}/{type}/{flang}/json": {
+      "get": {
+        "tags": [
+          "People"
+        ],
+        "operationId": "listAuthorLanguages",
+        "summary": "List the languages of an author's works",
+        "description": "Language codes only.",
+        "parameters": [
+          {
+            "name": "authorId",
+            "in": "path",
+            "required": true,
+            "description": "Number of an author, translator, reviewer or publisher.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8636
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/languages/get-language-details/json": {
+      "get": {
+        "tags": [
+          "Languages"
+        ],
+        "operationId": "listLanguages",
+        "summary": "List every language with its script and direction",
+        "description": "An object keyed by language code. Use `dir` to lay out right-to-left languages.",
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "additionalProperties": {
+                        "$ref": "#/components/schemas/LanguageDetails"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/main/get-available-languages/{type}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Languages"
+        ],
+        "operationId": "listAvailableLanguages",
+        "summary": "List the languages that have content",
+        "description": "Languages that have at least one item of the type, with their names in the interface language.",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "description": "Content type, or `showall` for every type.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "showall",
+                "books",
+                "articles",
+                "audios",
+                "videos",
+                "fatwa",
+                "khotab",
+                "poster",
+                "apps",
+                "programsv",
+                "favorites"
+              ]
+            },
+            "example": "showall"
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Language"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quran/get-categories/{flang}/json": {
+      "get": {
+        "tags": [
+          "Quran recitations"
+        ],
+        "operationId": "listQuranCategories",
+        "summary": "List the Quran audio sections",
+        "description": "Recitations, teaching recitations, translations with audio and reciters.",
+        "parameters": [
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/QuranCategory"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quran/get-category/{categoryId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Quran recitations"
+        ],
+        "operationId": "getQuranCategory",
+        "summary": "List the entries of a Quran section",
+        "description": "Reciters or recitations, depending on the section.",
+        "parameters": [
+          {
+            "name": "categoryId",
+            "in": "path",
+            "required": true,
+            "description": "Quran category number from `listQuranCategories`.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 364794
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "title": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "locales": {
+                          "type": "array",
+                          "items": {}
+                        },
+                        "authors": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Reciter"
+                          }
+                        },
+                        "recitations": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Recitation"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quran/get-author/{authorId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Quran recitations"
+        ],
+        "operationId": "getReciter",
+        "summary": "Get one reciter",
+        "description": "The reciter with the list of recitations.",
+        "parameters": [
+          {
+            "name": "authorId",
+            "in": "path",
+            "required": true,
+            "description": "Reciter number from a Quran category of type `author`.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8195
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Reciter"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quran/get-author-recitations/{authorId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Quran recitations"
+        ],
+        "operationId": "listReciterRecitations",
+        "summary": "List a reciter's recitations",
+        "description": "Titles and numbers only.",
+        "parameters": [
+          {
+            "name": "authorId",
+            "in": "path",
+            "required": true,
+            "description": "Reciter number from a Quran category of type `author`.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 8195
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Recitation"
+                      }
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/quran/get-recitation/{recitationId}/{flang}/json": {
+      "get": {
+        "tags": [
+          "Quran recitations"
+        ],
+        "operationId": "getRecitation",
+        "summary": "Get one recitation",
+        "description": "The recitation with the people who prepared it and its audio files when available.",
+        "parameters": [
+          {
+            "name": "recitationId",
+            "in": "path",
+            "required": true,
+            "description": "Recitation number from `listReciterRecitations`.",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 228065
+          },
+          {
+            "name": "flang",
+            "in": "path",
+            "required": true,
+            "description": "Interface language (ISO code): the language of titles, descriptions and names in the answer.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "en"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The result, or `NoData` when nothing matches.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Recitation"
+                    },
+                    {
+                      "$ref": "#/components/schemas/NoData"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "NoData": {
+        "type": "object",
+        "description": "Returned with HTTP 200 when nothing matches. Always check for `error` before reading the answer.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Error: There is no Data"
+          }
+        }
+      },
+      "PageLinks": {
+        "type": "object",
+        "required": [
+          "current_page",
+          "pages_number",
+          "total_items"
+        ],
+        "properties": {
+          "next": {
+            "type": "string",
+            "description": "Address of the next page, empty on the last one."
+          },
+          "prev": {
+            "type": "string",
+            "description": "Address of the previous page, empty on the first one."
+          },
+          "first": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          },
+          "current_page": {
+            "type": "integer"
+          },
+          "pages_number": {
+            "type": "integer"
+          },
+          "total_items": {
+            "type": "integer"
+          }
+        }
+      },
+      "TypeCount": {
+        "type": "object",
+        "required": [
+          "block_name",
+          "items_count",
+          "api_url"
+        ],
+        "properties": {
+          "block_name": {
+            "type": "string",
+            "description": "Content type name to use as `type`."
+          },
+          "type": {
+            "type": "string"
+          },
+          "items_count": {
+            "type": "integer"
+          },
+          "api_url": {
+            "type": "string",
+            "description": "Ready address that lists these items."
+          }
+        }
+      },
+      "Attachment": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "order": {
+            "type": "integer"
+          },
+          "size": {
+            "type": "string",
+            "description": "Readable size, for example `17.64 MB`."
+          },
+          "updated_at": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "Last replacement of the file. Unix time in seconds; `false` when it never happened."
+          },
+          "extension_type": {
+            "type": "string",
+            "description": "`PDF`, `DOCX`, `EPUB`, `MP3`, `MP4` and others."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Direct download address."
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Name in the interface language."
+          },
+          "type": {
+            "type": "string",
+            "description": "`author` or `source`."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Role: `author`, `translator`, `reviewer`, `publisher`, `source` and others."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "api_url": {
+            "type": "string"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "add_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "When it was added. Unix time in seconds; `false` when it never happened."
+          },
+          "update_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "Last change. Unix time in seconds; `false` when it never happened."
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source_language": {
+            "type": "string",
+            "description": "Language of the content."
+          },
+          "translated_language": {
+            "type": "string",
+            "description": "Language of the title and description."
+          },
+          "importance_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Cover image address."
+          },
+          "api_url": {
+            "type": "string",
+            "description": "Address of the full details."
+          },
+          "prepared_by": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
+          "locales": {
+            "type": "array",
+            "items": {}
+          }
+        }
+      },
+      "ItemDetails": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "type",
+          "attachments"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "add_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "When it was added. Unix time in seconds; `false` when it never happened."
+          },
+          "update_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "Last change. Unix time in seconds; `false` when it never happened."
+          },
+          "translation_language": {
+            "type": "string",
+            "description": "Language of the title and description."
+          },
+          "source_language": {
+            "type": "string",
+            "description": "Language of the content."
+          },
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Language codes this entry is available in."
+          },
+          "case": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`published` for public items."
+          },
+          "importance_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "hits": {
+            "type": "integer"
+          },
+          "prepared_by": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          }
+        }
+      },
+      "ItemTranslation": {
+        "type": "object",
+        "required": [
+          "id",
+          "slang",
+          "api_url"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Number of the translated item."
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "slang": {
+            "type": "string",
+            "description": "Language of this translation."
+          },
+          "type": {
+            "type": "string"
+          },
+          "api_url": {
+            "type": "string"
+          },
+          "case": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "importance_level": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "ItemCategory": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "prefix": {
+            "type": "string",
+            "description": "Entries that share a prefix belong to the same branch of the tree."
+          },
+          "order": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      },
+      "CategoryLink": {
+        "type": "object",
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shortdescription": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "datatype": {
+            "type": "string",
+            "description": "`multicategories` when it has children."
+          },
+          "apiurl": {
+            "type": "string",
+            "description": "Address of its children or its items."
+          }
+        }
+      },
+      "Category": {
+        "type": "object",
+        "required": [
+          "id",
+          "source_id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer",
+            "description": "The number the other endpoints expect as `categoryId`."
+          },
+          "parent_id": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "slug": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "enabled": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CategoryNode": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "string"
+            ]
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "translation_language": {
+            "type": "string"
+          },
+          "source_language": {
+            "type": "string"
+          },
+          "items_count": {
+            "type": "integer"
+          },
+          "has_children": {
+            "type": "boolean"
+          },
+          "category_items": {
+            "type": "string",
+            "description": "Ready address that lists the items of this category."
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Language codes this entry is available in."
+          },
+          "sub_categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryNode"
+            }
+          }
+        }
+      },
+      "Language": {
+        "type": "object",
+        "required": [
+          "langsymbol"
+        ],
+        "properties": {
+          "langsymbol": {
+            "type": "string",
+            "description": "Language code."
+          },
+          "langtranslation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Language name in the interface language."
+          }
+        }
+      },
+      "LanguageDetails": {
+        "type": "object",
+        "required": [
+          "dir"
+        ],
+        "properties": {
+          "script": {
+            "type": "string",
+            "description": "ISO 15924 script code."
+          },
+          "dir": {
+            "type": "string",
+            "enum": [
+              "rtl",
+              "ltr"
+            ]
+          },
+          "native": {
+            "type": "string",
+            "description": "Name in the language itself."
+          }
+        }
+      },
+      "Author": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "full_description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": [
+              "string",
+              "boolean"
+            ],
+            "description": "`author` or `source`, and `false` when the entry has more than one role; see `kinds_avaliable`."
+          },
+          "kind": {
+            "type": "string",
+            "description": "Main role: `author`, `translator`, `reviewer`, `publisher` and others."
+          },
+          "kinds_avaliable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every role of this entry. The spelling is part of the API."
+          },
+          "add_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "When the entry was added. Unix time in seconds; `false` when it never happened."
+          },
+          "items_count": {
+            "type": "integer"
+          },
+          "source_language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "translation_language": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Language codes this entry is available in."
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          }
+        }
+      },
+      "QuranCategory": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "source_id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "`author` when the category lists reciters."
+          },
+          "api_url": {
+            "type": "string"
+          },
+          "has_children": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Recitation": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "add_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "When it was added. Unix time in seconds; `false` when it never happened."
+          },
+          "source_language": {
+            "type": "string"
+          },
+          "translation_language": {
+            "type": "string"
+          },
+          "category_info": {
+            "type": "object"
+          },
+          "prepared_by": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Language codes this entry is available in."
+          },
+          "api_url": {
+            "type": "string"
+          }
+        }
+      },
+      "Reciter": {
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string"
+          },
+          "add_date": {
+            "type": [
+              "integer",
+              "boolean",
+              "null"
+            ],
+            "description": "When the entry was added. Unix time in seconds; `false` when it never happened."
+          },
+          "recitations_info": {
+            "type": "object",
+            "properties": {
+              "count": {
+                "type": "integer"
+              },
+              "recitations_ids": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "locales": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Language codes this entry is available in."
+          },
+          "recitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Recitation"
+            }
+          }
+        }
+      }
+    }
+  }
+}

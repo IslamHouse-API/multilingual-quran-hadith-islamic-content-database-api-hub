@@ -1,0 +1,27 @@
+# Runs on pull requests and by hand. The daily check of the services runs elsewhere, so nothing here is scheduled.
+name: Check
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.13" }
+      - name: The Postman collections match the API descriptions
+        run: node tools/build-postman.mjs && git diff --exit-code postman
+      - name: The TypeScript example has correct types
+        working-directory: examples/typescript-sdk
+        run: npm ci && npm run check
+      - name: The offline example downloads, reads and searches
+        working-directory: examples/python-offline-quran
+        run: python quran.py read english_saheeh 112 && python quran.py search english_saheeh patience > /dev/null
+      - name: Every endpoint answers
+        run: node tools/check.mjs

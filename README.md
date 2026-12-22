@@ -33,6 +33,28 @@
 
 ---
 
+## ⚡ Start Here
+
+**[Open the live page](https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/)**: try the three APIs in your browser and copy the code for JavaScript, Python, Dart, Kotlin or PHP. No sign-up and no key to request.
+
+```bash
+curl "https://quranenc.com/api/v1/translation/aya/english_saheeh/2/255"
+curl "https://hadeethenc.com/api/v1/hadeeths/one?language=en&id=4560"
+curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/en/en/1/10/json"
+```
+
+| I want to… | Go to |
+|---|---|
+| Start from a project that works | [Starter projects](examples/README.md): a web page, a Flutter app, a Telegram bot and more |
+| Find a short answer | [Recipes](docs/RECIPES.md): footnotes, audio, search, work without internet, solving errors |
+| Install a package | `npm install islamic-content-sdk` or `pip install islamic-content-sdk` |
+| Build an AI assistant | [AI guide](docs/AI.md): ready MCP servers and instructions for the assistant |
+| Name the source correctly | [Wording and badges](docs/ATTRIBUTION.md) |
+| Show my project to others | [Add it to the showcase](SHOWCASE.md) |
+| Ask, or report a mistake | [Discussions](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions) · [How to help](CONTRIBUTING.md) · [What is new](CHANGELOG.md) |
+
+---
+
 ## 🚀 API Access
 
 | Platform | Content | Documentation |
@@ -40,6 +62,8 @@
 | **IslamHouse API v3** | Books, articles, fatwas, audio, video, and attachments | [![Postman](https://img.shields.io/badge/Postman-Docs-FF6C37?style=flat-square&logo=postman&logoColor=white)](https://documenter.getpostman.com/view/7929737/TzkyMfPc) |
 | **QuranEnc API** | Quran meaning translations and Surah/Ayah data | [![API Docs](https://img.shields.io/badge/API-Docs-2ea44f?style=flat-square&logo=readthedocs&logoColor=white)](https://quranenc.com/en/home/api) |
 | **HadeethEnc API** | Hadith, translations, and explanations | [![Postman](https://img.shields.io/badge/Postman-Docs-FF6C37?style=flat-square&logo=postman&logoColor=white)](https://documenter.getpostman.com/view/5211979/TVev3j7q) |
+
+Ready files for your tools: OpenAPI ([IslamHouse](openapi/islamhouse.json), [QuranEnc](openapi/quranenc.json), [HadeethEnc](openapi/hadeethenc.json)) and [Postman collections](postman).
 
 ---
 

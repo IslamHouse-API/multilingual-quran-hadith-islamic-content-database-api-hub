@@ -1,0 +1,49 @@
+# Islamic Content API Hub
+
+> Free, public APIs for reviewed Islamic content: Quran translations (QuranEnc.com), authentic hadiths with explanations (HadeethEnc.com) and a library of books, articles, audio and video in more than 130 languages (IslamHouse.com). No sign-up. All of them accept requests from browsers (CORS is open).
+
+Rules for any answer or app that uses the content:
+
+- Show the text exactly as returned. Never quote the Quran or a hadith from memory.
+- Name the source: the site, and the translation title with its version, or the hadith grade and attribution.
+- "Not found" means that the site does not have it. It does not mean that a hadith is weak or fabricated.
+- Translations stay free for the reader, also inside paid apps.
+
+## Requests used most
+
+- Translations: `GET https://quranenc.com/api/v1/translations/list` (fields: key, title, direction, language_iso_code, version, database_url, audio_path)
+- A verse: `GET https://quranenc.com/api/v1/translation/aya/{key}/{sura}/{aya}`, for example `/english_saheeh/2/255`; the answer is in `result` (arabic_text, translation, footnotes)
+- A surah: `GET https://quranenc.com/api/v1/translation/sura/{key}/{sura}`
+- Search hadiths: `GET https://hadeethenc.com/api/v1/hadeeths/search?language=en&phrase=mercy` (status 204 when nothing is found)
+- A hadith: `GET https://hadeethenc.com/api/v1/hadeeths/one?language=en&id=4560` (hadeeth, grade, attribution, explanation, and the Arabic in hadeeth_ar)
+- Library list: `GET https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/{type}/{lang}/{lang}/{page}/{limit}/json` (types: books, articles, audios, videos, fatwa, showall; at most 50 a page; the key in the address is public)
+
+Numbers in QuranEnc and HadeethEnc answers are strings. Send your own User-Agent: the default one of Python's urllib is refused with 403.
+
+## Documentation
+
+- [Recipes](docs/RECIPES.md): short answers with working addresses, offline databases and troubleshooting
+- [AI guide](docs/AI.md): MCP servers, instructions for assistants, RAG
+- [Naming the source](docs/ATTRIBUTION.md): wording and badges
+- [Usage policy](README.md): what is allowed and the conditions
+
+## Machine-readable descriptions
+
+- [OpenAPI: QuranEnc](openapi/quranenc.json)
+- [OpenAPI: HadeethEnc](openapi/hadeethenc.json)
+- [OpenAPI: IslamHouse v3](openapi/islamhouse.json)
+- [Postman collections](postman)
+
+## MCP servers
+
+- HadeethEnc, hosted: `https://hadeethenc.com/mcp/` (tools: get_supported_languages, search_hadeeths, get_hadeeth_by_id, get_hadeeths_by_ids)
+- npm, local: `npx -y islamic-content-mcp-server` (Quran translations, hadiths and other sites of the Association)
+
+## Packages
+
+- JavaScript and TypeScript: `npm install islamic-content-sdk`
+- Python: `pip install islamic-content-sdk`
+
+## Examples
+
+- [Starter projects](examples/README.md): Quran reader page, hadith widget, Flutter app, offline Quran, Telegram bot, TypeScript, AI quote checker

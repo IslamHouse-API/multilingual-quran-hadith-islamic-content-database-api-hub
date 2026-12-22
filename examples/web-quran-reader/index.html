@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quran reader</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="reader.js" type="module"></script>
+</head>
+<body>
+<header>
+  <label>Surah <select id="sura"></select></label>
+  <label>Translation <select id="translation"></select></label>
+</header>
+<main>
+  <h1 id="name" lang="ar" dir="rtl"></h1>
+  <p id="basmala" class="arabic" lang="ar" dir="rtl" hidden>بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>
+  <ol id="verses" aria-live="polite"></ol>
+  <p id="message" role="status"></p>
+</main>
+<!-- Keep this line: naming the source, the translator and the version is the condition for using the text. -->
+<footer id="source"></footer>
+</body>
+</html>

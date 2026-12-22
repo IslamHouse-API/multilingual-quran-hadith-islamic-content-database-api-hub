@@ -33,6 +33,30 @@
 
 ---
 
+<h2 dir="rtl" align="right">⚡ ابدأ من هنا</h2>
+
+<p dir="rtl" align="right">
+<strong><a href="https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/?ui=ar">افتح الصفحة الحيّة</a></strong>: جرّب الواجهات الثلاث في متصفّحك، وانسخ الكود بلغة JavaScript أو Python أو Dart أو Kotlin أو PHP. بلا تسجيل ولا مفتاح تطلبه.
+</p>
+
+```bash
+curl "https://quranenc.com/api/v1/translation/aya/english_saheeh/2/255"
+curl "https://hadeethenc.com/api/v1/hadeeths/one?language=ar&id=4560"
+curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/ar/ar/1/10/json"
+```
+
+<ul dir="rtl" align="right">
+<li><strong>أبدأ من مشروع يعمل:</strong> <a href="examples/README.md">المشاريع الجاهزة</a>، ومنها صفحة ويب وتطبيق Flutter وبوت تيليجرام.</li>
+<li><strong>أريد جوابًا مختصرًا:</strong> <a href="docs/RECIPES.md">الوصفات</a>، وفيها الحواشي والصوت والبحث والعمل بلا إنترنت وحلّ الأخطاء.</li>
+<li><strong>أريد حزمة جاهزة:</strong> <code>npm install islamic-content-sdk</code> أو <code>pip install islamic-content-sdk</code></li>
+<li><strong>أبني مساعدًا ذكيًّا:</strong> <a href="docs/AI.md">دليل الذكاء الاصطناعي</a>، وفيه خوادم MCP جاهزة وتعليمات للمساعد.</li>
+<li><strong>أذكر المصدر كما ينبغي:</strong> <a href="docs/ATTRIBUTION.md">عبارات وشارات جاهزة</a>.</li>
+<li><strong>أعرض مشروعي على غيري:</strong> <a href="SHOWCASE.md">أضفه إلى المعرض</a>.</li>
+<li><strong>أسأل أو أبلّغ عن خطأ:</strong> <a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions">النقاشات</a> · <a href="CONTRIBUTING.md">كيف تساعد</a> · <a href="CHANGELOG.md">الجديد</a></li>
+</ul>
+
+---
+
 <h2 dir="rtl" align="right">🚀 الوصول إلى واجهات API</h2>
 
 | المنصة | المحتوى | التوثيق |
@@ -40,6 +64,10 @@
 | **IslamHouse API v3** | كتب، مقالات، فتاوى، صوتيات، مرئيات ومرفقات | [![Postman](https://img.shields.io/badge/Postman-Docs-FF6C37?style=flat-square&logo=postman&logoColor=white)](https://documenter.getpostman.com/view/7929737/TzkyMfPc) |
 | **QuranEnc API** | ترجمات معاني القرآن وبيانات السور والآيات | [![API Docs](https://img.shields.io/badge/API-Docs-2ea44f?style=flat-square&logo=readthedocs&logoColor=white)](https://quranenc.com/en/home/api) |
 | **HadeethEnc API** | الأحاديث وترجماتها وشروحها | [![Postman](https://img.shields.io/badge/Postman-Docs-FF6C37?style=flat-square&logo=postman&logoColor=white)](https://documenter.getpostman.com/view/5211979/TVev3j7q) |
+
+<p dir="rtl" align="right">
+ملفّات جاهزة لأدواتك: OpenAPI (<a href="openapi/islamhouse.json">IslamHouse</a>، <a href="openapi/quranenc.json">QuranEnc</a>، <a href="openapi/hadeethenc.json">HadeethEnc</a>) و<a href="postman">مجموعات Postman</a>.
+</p>
 
 ---
 

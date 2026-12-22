@@ -1,0 +1,28 @@
+name: Problem with an API
+description: An address does not answer, or the answer is not what the documentation says
+title: "API: "
+labels: ["bug"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: The complete address you called
+      placeholder: https://quranenc.com/api/v1/translation/aya/english_saheeh/2/255
+    validations: { required: true }
+  - type: textarea
+    id: answer
+    attributes:
+      label: What did you get?
+      description: The status code and the beginning of the answer.
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations: { required: true }
+  - type: input
+    id: client
+    attributes:
+      label: Language, library and country
+      description: Some problems depend on the library or the network.
+      placeholder: Flutter, http 1.2, Morocco

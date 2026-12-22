@@ -1,0 +1,37 @@
+name: Mistake in a text
+description: A word, a sign or a meaning in a Quran translation, a hadith or a library item
+title: "Text: "
+labels: ["content"]
+body:
+  - type: markdown
+    attributes:
+      value: May Allah reward you. Corrections are made at the source, so everyone who uses the text receives them. You can write in any language.
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where is the text?
+      options: ["QuranEnc.com (Quran translation)", "HadeethEnc.com (hadith)", "IslamHouse.com (book, article, audio or video)"]
+    validations: { required: true }
+  - type: input
+    id: place
+    attributes:
+      label: The exact place
+      description: Translation key and verse, or the link of the hadith or the item.
+      placeholder: english_saheeh 2:255
+    validations: { required: true }
+  - type: textarea
+    id: now
+    attributes:
+      label: The text now
+    validations: { required: true }
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: The text you suggest, and why
+      description: For a list of many places, attach a file (CSV or Excel).
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of the translation, if you know it
+      placeholder: 1.1.2

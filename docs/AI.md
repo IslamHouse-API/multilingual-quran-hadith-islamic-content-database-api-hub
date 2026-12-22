@@ -1,0 +1,81 @@
+# AI assistants and agents
+
+A language model that quotes from memory mixes real hadiths with invented ones, and changes the words of Quran translations. Give it the sources instead: it reads the published text and names where it comes from.
+
+## Connect a ready server (MCP)
+
+| Server | What it gives | How it connects |
+|---|---|---|
+| **HadeethEnc** | Search the hadiths; read a hadith with its grade, attribution and explanation | `https://hadeethenc.com/mcp/` (hosted, nothing to install, no key) |
+| **[islamic-content-mcp-server](https://www.npmjs.com/package/islamic-content-mcp-server)** | Quran translations, hadiths and other sites of the Association | `npx -y islamic-content-mcp-server` (runs on your computer, needs Node.js) |
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http hadeethenc https://hadeethenc.com/mcp/
+claude mcp add islamic-content -- npx -y islamic-content-mcp-server
+```
+
+**Codex**
+
+```bash
+codex mcp add hadeethenc --url https://hadeethenc.com/mcp/
+codex mcp add islamic-content -- npx -y islamic-content-mcp-server
+```
+
+**Cursor and others** that read an `mcp.json` file:
+
+```json
+{
+  "mcpServers": {
+    "hadeethenc": { "url": "https://hadeethenc.com/mcp/" },
+    "islamic-content": { "command": "npx", "args": ["-y", "islamic-content-mcp-server"] }
+  }
+}
+```
+
+**VS Code**, in `.vscode/mcp.json`:
+
+```json
+{
+  "servers": {
+    "hadeethenc": { "type": "http", "url": "https://hadeethenc.com/mcp/" }
+  }
+}
+```
+
+**Claude on the web and other apps with connectors:** open the settings for connectors, add a custom connector and paste `https://hadeethenc.com/mcp/`.
+
+## Instructions for the assistant
+
+Add these to the system prompt of an assistant that answers questions about Islam. They are the same rules a careful writer follows:
+
+```text
+Quran and hadith:
+- Quote only text returned by the tools. Never quote a verse or a hadith from memory.
+- Copy the text exactly as it was returned. Do not shorten, correct or merge it.
+- With a verse, give the surah and verse number, the name of the translation and its version.
+- With a hadith, give its grade, its attribution and the link to its page.
+- If the tools find nothing, say that you did not find it in the source. Do not call a hadith weak or fabricated because it was not found.
+- Keep your own explanation separate from the quoted text, and say that it is yours.
+- For a personal religious ruling, advise the person to ask a qualified scholar.
+```
+
+## Build your own search (RAG)
+
+1. **Download, do not crawl.** Use the [ready databases](RECIPES.md#work-without-internet): one file for each translation and one for all hadiths of a language.
+2. **One verse or one hadith is one record.** Do not cut texts at a number of characters: half a hadith can say the opposite of the whole.
+3. **Save the reference with each record:** surah and verse, or hadith number, with the language, the translation key, the version, the grade and the attribution.
+4. **Search the translation and the explanation, show the text.** The explanation is what makes a hadith easy to find; the hadith is what you quote.
+5. **Check the quotes before you show them.** Compare every quoted sentence with the saved text and remove the ones that do not match. [`check-quote.mjs`](../examples/ai-mcp) shows one way.
+6. **Update by version,** as described in [Keep a copy up to date](RECIPES.md#keep-a-copy-up-to-date).
+
+## Read the documentation with an assistant
+
+- [`llms.txt`](../llms.txt) of this repository, and of the sites: [QuranEnc](https://quranenc.com/llms.txt), [HadeethEnc](https://hadeethenc.com/llms.txt), [IslamHouse](https://islamhouse.com/llms.txt).
+- OpenAPI descriptions, from which an assistant can write a client in any language: [QuranEnc](../openapi/quranenc.json), [HadeethEnc](../openapi/hadeethenc.json), [IslamHouse](../openapi/islamhouse.json).
+- Every hadith page has a clean text version: add `.md` to its address, for example <https://hadeethenc.com/en/browse/hadith/4560.md>.
+
+## What is allowed
+
+Search, indexing, RAG and assistants are allowed without prior permission, under the [usage policy](../README.md#-apps-and-artificial-intelligence). A summary or an answer written by a model is not our text, so it must not be presented as ours.

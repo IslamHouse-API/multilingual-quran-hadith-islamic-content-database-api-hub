@@ -1,0 +1,28 @@
+name: flutter_quran
+description: A small Quran app with every QuranEnc translation. A surah that was opened once also opens without internet.
+publish_to: none
+version: 1.0.0
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.2.0
+  material_ui: ^1.1.0
+  path_provider: ^2.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  fonts:
+    # The official Quran font of QuranEnc. Other fonts show some Quranic signs as empty boxes.
+    - family: Hafs
+      fonts:
+        - asset: fonts/Hafs_20.ttf

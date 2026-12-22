@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions
+    about: How do I do this? Which API should I use? Ask here, and others will find the answer too.
+  - name: Written permission or a private matter
+    url: https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#-do-i-need-written-permission
+    about: You do not need permission if you follow the policy. If a store asks you for a document, write to admin@islamhouse.com.
