@@ -20,12 +20,13 @@ Three public services with reviewed content. No sign-up, and all of them accept 
 ## Rules that always apply
 
 1. **Never write a verse or a hadith from memory**, not even in sample data, tests or placeholder text. Read it from the service. The script below does it in one command.
-2. Show the text exactly as it was returned. Do not shorten, correct, merge or translate it again.
+2. Show the text exactly as it was returned. Do not translate, summarise, correct or merge it.
 3. Show the reference beside the text:
    - a verse: surah and verse number, the title of the translation and its version;
    - a hadith: its grade, its attribution and the link to its page.
 4. Nothing found means that the site does not have it. Do not call a hadith weak or fabricated for that reason.
-5. Readers get the content free of charge, also inside a paid app.
+5. An AI feature that you build retrieves these texts and quotes them. It does not translate, summarise or explain them in its own words. When people ask what a hadith means, show the published `explanation`.
+6. Readers get the content free of charge, also inside a paid app: not behind a subscription.
 
 Full conditions: [usage policy](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#-what-is-allowed).
 

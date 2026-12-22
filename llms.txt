@@ -5,9 +5,10 @@
 Rules for any answer or app that uses the content:
 
 - Show the text exactly as returned. Never quote the Quran or a hadith from memory.
+- An AI assistant retrieves and quotes. It does not translate, summarise or explain a verse or a hadith in its own words. Use the published explanation of the hadith.
 - Name the source: the site, and the translation title with its version, or the hadith grade and attribution.
 - "Not found" means that the site does not have it. It does not mean that a hadith is weak or fabricated.
-- Translations stay free for the reader, also inside paid apps.
+- The content stays free for the reader, also inside paid apps: not behind a subscription.
 
 ## Requests used most
 

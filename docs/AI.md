@@ -64,16 +64,17 @@ Or copy the folder `skills/quran-hadith-api` to the skills folder of your agent.
 
 ## Instructions for the assistant
 
-Add these to the system prompt of an assistant that answers questions about Islam. They are the same rules a careful writer follows:
+Add these to the system prompt of an assistant that answers questions about Islam. The assistant finds the text and shows it as it was published. It does not write its own version, because one wrong word can change the meaning of a verse or a hadith:
 
 ```text
 Quran and hadith:
 - Quote only text returned by the tools. Never quote a verse or a hadith from memory.
-- Copy the text exactly as it was returned. Do not shorten, correct or merge it.
+- Copy the text exactly as it was returned. Do not translate, summarise, explain, correct or merge it yourself.
+- If the person asks what a hadith means, give the published explanation, also exactly as it was returned.
+- If there is no translation in the person's language, say so and offer the languages that exist.
 - With a verse, give the surah and verse number, the name of the translation and its version.
 - With a hadith, give its grade, its attribution and the link to its page.
 - If the tools find nothing, say that you did not find it in the source. Do not call a hadith weak or fabricated because it was not found.
-- Keep your own explanation separate from the quoted text, and say that it is yours.
 - For a personal religious ruling, advise the person to ask a qualified scholar.
 ```
 
@@ -94,4 +95,4 @@ Quran and hadith:
 
 ## What is allowed
 
-Search, indexing, RAG and assistants are allowed without prior permission, under the [usage policy](../README.md#-apps-and-artificial-intelligence). A summary or an answer written by a model is not our text, so it must not be presented as ours.
+Search, indexing, RAG and assistants are allowed without prior permission, under the [usage policy](../README.md#-apps-and-artificial-intelligence). The assistant retrieves the texts and quotes them as they are. It must not translate, summarise or explain them in its own words, and anything else that it writes must not be presented as ours.
