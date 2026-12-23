@@ -14,4 +14,8 @@ A listing means that the project uses the content in the right way. It is not a 
 
 ## Projects
 
-The first projects are being collected now. Yours can be among them.
+| Project | What it does | Content used | Languages |
+|---|---|---|---|
+| [Akıl Kuran](https://akilkuran.com) | A free website for reading the Quran and studying its words, Arabic roots and concepts, with translations side by side. | Quran translations (QuranEnc.com): three Turkish, one Azerbaijani, three English | Turkish, English, Azerbaijani |
+
+More projects are being collected now. Yours can be among them.
