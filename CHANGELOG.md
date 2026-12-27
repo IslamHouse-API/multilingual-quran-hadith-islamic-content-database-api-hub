@@ -4,6 +4,11 @@ Changes that matter to developers: new tools, new content formats, and anything 
 
 Corrections in Quran translations are not listed here because they are frequent. The [live list](https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/#updates) shows the latest ones, and [each translation has a version](docs/RECIPES.md#keep-a-copy-up-to-date).
 
+## Showcase opened (27 December 2026)
+
+- **[61 projects built with this content](SHOWCASE.md)**: Quran, hadith, prayer times, learning, and tools for developers.
+- We now also list projects that we find, not only the ones whose owners ask. An owner can have the line changed or removed at any time.
+
 ## 2.0: developer kit (December 2026)
 
 - **[Live page](https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/):** try the three APIs in the browser, copy the code for JavaScript, Python, Dart, Kotlin or PHP, and see whether the services work.

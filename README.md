@@ -51,7 +51,7 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/en/en/1/10/json
 | Build an AI assistant | [AI guide](docs/AI.md): ready MCP servers and instructions for the assistant |
 | Teach my coding agent these APIs | `npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` ([other ways](docs/AI.md#teach-your-coding-agent)) |
 | Name the source correctly | [Wording and badges](docs/ATTRIBUTION.md) |
-| Show my project to others | [Add it to the showcase](SHOWCASE.md) |
+| See what others built, or show my project | [Showcase](SHOWCASE.md) |
 | Ask, or report a mistake | [Discussions](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions) · [How to help](CONTRIBUTING.md) · [What is new](CHANGELOG.md) |
 
 ---
