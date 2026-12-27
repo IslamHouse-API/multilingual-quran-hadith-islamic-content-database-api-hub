@@ -18,14 +18,13 @@ A listing means that the project names this content as its source. It is not a r
 
 ## Projects
 
-22 projects, checked on 27 December 2026. **Uses** says which content the project names as its source: Quran ([QuranEnc](https://quranenc.com)), Hadith ([HadeethEnc](https://hadeethenc.com)) or Library ([IslamHouse](https://islamhouse.com)).
+21 projects, checked on 27 December 2026. **Uses** says which content the project names as its source: Quran ([QuranEnc](https://quranenc.com)), Hadith ([HadeethEnc](https://hadeethenc.com)) or Library ([IslamHouse](https://islamhouse.com)).
 
 ### Quran
 
 | Project | What it does | Uses |
 | --- | --- | --- |
 | [Noor Quran](https://al-quran.site) | Read and listen to the Quran on the web or offline on Android, with a hadith of the day and a library of books. | Quran, Hadith, Library |
-| [Tibyan](https://altibyan.app) | Read, understand and memorize the Quran, with several tafsirs and meanings of the words. Arabic interface. | Quran |
 | [Qur'an Web](https://ld-quran.vercel.app) | A simple reader with English, Indonesian and Japanese meanings. | Quran |
 | [SABILI (سبيلي)](https://maamoun690.github.io/SABILI/) | Plans a khatmah for a group: who reads what, and when it ends. | Quran, Hadith |
 | [Quran Studio](https://quran-studio.app) | Read and listen, with Bangla, English, Urdu and Indonesian meanings. | Quran |
