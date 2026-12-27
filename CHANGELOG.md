@@ -6,7 +6,7 @@ Corrections in Quran translations are not listed here because they are frequent.
 
 ## Showcase opened (27 December 2026)
 
-- **[61 projects built with this content](SHOWCASE.md)**: Quran, hadith, prayer times, learning, and tools for developers.
+- **[Projects built with this content](SHOWCASE.md)**: Quran, hadith, prayer times, learning, and tools for developers.
 - We now also list projects that we find, not only the ones whose owners ask. An owner can have the line changed or removed at any time.
 
 ## 2.0: developer kit (December 2026)

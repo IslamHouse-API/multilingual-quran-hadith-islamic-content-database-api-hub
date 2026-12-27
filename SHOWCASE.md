@@ -16,7 +16,7 @@ A listing means that the project names this content as its source. It is not a r
 
 ## Projects
 
-61 projects, checked on 27 December 2026. **Uses** says which content the project names as its source: Quran ([QuranEnc](https://quranenc.com)), Hadith ([HadeethEnc](https://hadeethenc.com)) or Library ([IslamHouse](https://islamhouse.com)).
+51 projects, checked on 27 December 2026. **Uses** says which content the project names as its source: Quran ([QuranEnc](https://quranenc.com)), Hadith ([HadeethEnc](https://hadeethenc.com)) or Library ([IslamHouse](https://islamhouse.com)).
 
 ### Quran
 
@@ -25,7 +25,6 @@ A listing means that the project names this content as its source. It is not a r
 | [Noor Quran](https://al-quran.site) | Read and listen to the Quran on the web or offline on Android, with a hadith of the day and a library of books. | Quran, Hadith, Library |
 | [Tibyan](https://altibyan.app) | Read, understand and memorize the Quran, with several tafsirs and meanings of the words. Arabic interface. | Quran |
 | [Talqin (تلقين)](https://www.talqin.app) | Follows your recitation in the riwayah of Warsh word by word. Free and open source. | Hadith |
-| [Tilawat](https://tilawaat.netlify.app) | Makes recitation videos with the verse and its meaning. No music is added. | Quran |
 | [Qur'an Web](https://ld-quran.vercel.app) | A simple reader with English, Indonesian and Japanese meanings. | Quran |
 | [SABILI (سبيلي)](https://maamoun690.github.io/SABILI/) | Plans a khatmah for a group: who reads what, and when it ends. | Quran, Hadith |
 | [Tajweed Practice](https://apps.apple.com/us/app/tajweed-practice/id6794283460) | A Madinah Mushaf with colour-coded tajweed, and memorization practice on the phone. | Quran, Library |
@@ -35,13 +34,9 @@ A listing means that the project names this content as its source. It is not a r
 | [Quranka](https://apps.apple.com/us/app/quranka-quraanka-af-soomaali/id6775582512) | The Quran for Somali readers: Arabic text, Somali translation and audio. | Quran |
 | [Nur Al-Wahy](https://nuralwahy.app) | Quran memorization for children on the page of the Mushaf. No ads and no purchases. | Quran |
 | [Quran Az](https://apps.apple.com/us/app/quran-az/id6846507150) | The Quran in Arabic with an Azerbaijani translation, offline. | Quran |
-| [Nour: Coran, Tajwid & Hifz](https://www.nouralilm.org) | Read, recite and memorize the Quran in French, with tajweed colours. | Quran, Hadith |
-| [HuDa](https://huda-web-quran.vercel.app) | Word-by-word recitation with the meaning in 47 languages, and spoken meanings in six. | Quran |
-| [Mashhor Quran (مشهور قرآن)](https://quran.mashhor-hub.com) | Recitations by hundreds of reciters, with the Mushaf, tafsir and live radio. Arabic interface. | Quran |
 | [Quran Meaning & Study: Bayān](https://apps.apple.com/us/app/quran-meaning-study-bay%C4%81n/id6823084484) | Verse-by-verse study with translations and their footnotes. No ads. | Quran |
 | [Mana](https://apps.apple.com/us/app/mana-quran-tafsir/id6827848242) | The meaning of the Quran as audio: the reciter, then the explanation. English, Russian, Uzbek and Arabic. | Quran, Hadith |
 | [Tarteel Video](https://tarteel.video) | Makes recitation videos with each word shown in the Mushaf script. | Quran |
-| [Sabaq](https://sabaq.fr) | Learn Arabic letters, reading and tajweed, in French. | Quran |
 
 ### Hadith, adhkar and duas
 
@@ -60,8 +55,6 @@ A listing means that the project names this content as its source. It is not a r
 | --- | --- | --- |
 | [Salaty Time](https://yassindaboussi.github.io/Salaty) | Prayer times, Quran and athkar for Windows, macOS and Linux. Free and open source. | Quran, Hadith |
 | [HijrahApp](https://hijrahapp.org) | Quran, prayer times, dhikr, hadith and lectures, from an Indonesian dawah foundation. | Quran, Hadith |
-| [Mihrab](https://mihrab.elghamri.se) | Prayer times that follow the published timetable of your country. No ads, no trackers. | Hadith |
-| [Badr (بدر)](https://badrofdeen.me) | The Mushaf in Hafs and Warsh, prayer times, adhkar and fatwas. Free, without an account. | Hadith, Library |
 | [Muslim Life](https://muslim-life.app) | Prayer times, Quran and adhkar. Free, with no ads and no account. | Hadith, Library |
 | [Menâr](https://menarapp.com) | Prayer times, Quran and authentic hadith in Turkish and other languages. No ads. | Quran, Hadith, Library |
 | [Sahaar](https://sahaar.app) | Prayer times and a Fajr alarm that rings in silent mode, with the Quran. | Quran |
@@ -89,11 +82,8 @@ A listing means that the project names this content as its source. It is not a r
 
 | Project | What it does | Uses |
 | --- | --- | --- |
-| [Moustaqim](https://moustaqim.com) | The five pillars, hadith, tafsir and prayer times, in French. | Quran, Hadith |
 | [Zekr AI (ذِكر)](https://quran.zekr.by.zooka-ai.com/) | Quran, tafsir, hadith and a library of books, each shown with its source. | Quran, Hadith, Library |
 | [Shajara (شجرة الأنبياء)](https://shajara-prophets.vercel.app) | A family tree and timeline of the prophets named in the Quran. No image of a prophet is shown. | Quran, Hadith, Library |
-| [Almuhajir](https://almuhajir.org) | Lectures, books and answers of scholars in Hausa and English. | Quran |
-| [Noor Li Ummi (نور لأمي)](https://noorliummi.io/) | Quran in 58 languages, adhkar, lessons and books: a sadaqah jariyah for a mother. | Quran, Hadith, Library |
 | [Aliflameem](https://aliflameem.global) | The Quran with its meaning, lessons for children and classes with teachers. | Quran, Hadith, Library |
 | [Dar Khadim Al-Quran (دار خادم القرآن الكريم)](https://dar-khadim.pages.dev) | A Quran school in Akhmim, Egypt: circles for children and courses for teachers. | Hadith |
 
