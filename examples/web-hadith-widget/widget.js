@@ -3,8 +3,9 @@
 //   lang    language of the text (default: the language of the page)
 //   topic   number of a HadeethEnc category (default: 5, Virtues and Manners)
 const API = "https://hadeethenc.com/api/v1";
-const RTL = new Set(["ar", "fa", "ur", "ps", "ug", "ku", "sd", "prs", "nqo", "ks", "rhg", "bla", "he", "dv"]);
-const MAX_CHARS = 5_000_000;
+const RTL = new Set(["ar", "fa", "ur", "ps", "ug", "ku", "sd", "prs", "nqo", "ks", "rhg", "bal", "he", "dv"]);
+const MAX_BYTES = 5_000_000;
+const UNSAFE_PROPS = new Set(["innerHTML", "outerHTML", "insertAdjacentHTML", "srcdoc", "style"]);
 
 const STYLE = `
   :host { display: block; font: inherit; color: inherit; }
@@ -24,28 +25,36 @@ const cacheSet = (key, value) => {
 class HadithOfTheDay extends HTMLElement {
   async connectedCallback() {
     this.hidden = true;
+    if (this._pending) return;
+    const pending = (this._pending = this.today());
     try {
-      const hadith = await this.today();
+      const hadith = await pending;
+      if (!this.isConnected) return;
       const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
       const make = (tag, props = {}, ...children) => {
         const node = document.createElement(tag);
         for (const [key, value] of Object.entries(props)) {
+          if (value == null || value === false || UNSAFE_PROPS.has(key)) continue;
+          if (/^on/i.test(key) && typeof value !== "function") continue;
           if (key in node) node[key] = value;
-          else node.setAttribute(key, value);
+          else node.setAttribute(key, value === true ? "" : String(value));
         }
-        node.append(...children);
+        node.append(...children.flat().filter((child) => child != null));
         return node;
       };
       const link = make("a", { href: `https://hadeethenc.com/${encodeURIComponent(this.language)}/browse/hadith/${encodeURIComponent(hadith.id)}` }, "HadeethEnc.com");
+      const credit = [hadith.grade, hadith.attribution].filter(Boolean);
       root.replaceChildren(
         make("style", {}, STYLE),
         make("figure", { lang: this.language, dir: RTL.has(this.language) ? "rtl" : "ltr" },
           make("blockquote", {}, hadith.hadeeth),
-          make("figcaption", {}, [hadith.grade, hadith.attribution].filter(Boolean).join(" · "), " · ", link)));
+          make("figcaption", {}, ...credit.flatMap((part) => [part, " · "]), link)));
       this.hidden = false;
     } catch (error) {
       // A widget must never break the page around it: without an answer it stays hidden.
       console.warn("hadith-of-the-day:", error.message);
+    } finally {
+      if (this._pending === pending) this._pending = null;
     }
   }
 
@@ -63,7 +72,7 @@ class HadithOfTheDay extends HTMLElement {
     // One visitor asks the API once a day.
     const key = `hadith-of-the-day/${this.language}/${topic}`;
     const saved = cacheGet(key);
-    if (saved?.day === day && saved.hadith) return saved.hadith;
+    if (saved?.day === day && typeof saved.hadith?.hadeeth === "string" && saved.hadith.id != null) return saved.hadith;
 
     const language = encodeURIComponent(this.language);
     const list = (page) => ask(`/hadeeths/list?language=${language}&category_id=${topic}&per_page=1&page=${page}`);
@@ -80,12 +89,34 @@ class HadithOfTheDay extends HTMLElement {
   }
 }
 
+async function readText(response) {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BYTES) throw new Error("the answer is too large");
+  if (!response.body?.getReader) {
+    const text = await response.text();
+    if (new Blob([text]).size > MAX_BYTES) throw new Error("the answer is too large");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error("the answer is too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
 async function ask(path) {
   const response = await fetch(API + path, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`the API answered ${response.status}`);
-  const text = await response.text();
-  if (text.length > MAX_CHARS) throw new Error("the answer is too large");
-  return JSON.parse(text);
+  return JSON.parse(await readText(response));
 }
 
 customElements.define("hadith-of-the-day", HadithOfTheDay);

@@ -8,6 +8,7 @@ const LIBRARY = "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy";
 const REPO = "https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub";
 const AYAT = [7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6];
 const TYPES = ["books", "articles", "audios", "videos", "fatwa", "showall"];
+const MAX_BYTES = 5_000_000;
 
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
@@ -59,12 +60,35 @@ function get(url) {
   }
   return answers.get(url);
 }
+async function readText(response) {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BYTES) throw new Error("The answer is too large.");
+  if (!response.body?.getReader) {
+    const text = await response.text();
+    if (new Blob([text]).size > MAX_BYTES) throw new Error("The answer is too large.");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BYTES) {
+      await reader.cancel().catch(() => {});
+      throw new Error("The answer is too large.");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
 async function request(url) {
   const start = performance.now();
   const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  const text = await response.text();
+  const text = await readText(response);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  if (text.length > 5_000_000) throw new Error("The answer is too large.");
   const body = JSON.parse(text);
   if (body.error) throw new Error(body.error);
   return { body, ms: Math.round(performance.now() - start), bytes: new Blob([text]).size };
@@ -77,7 +101,7 @@ const nativeName = (code) => {
     return name ? name[0].toLocaleUpperCase(code) + name.slice(1) : null;
   } catch { return null; }
 };
-const rtl = new Set(["ar", "fa", "ur", "ps", "ug", "ku", "sd", "ks", "prs", "nqo", "rhg", "bla", "he", "dv"]);
+const rtl = new Set(["ar", "fa", "ur", "ps", "ug", "ku", "sd", "ks", "prs", "nqo", "rhg", "bal", "he", "dv"]);
 const direction = (code) => (rtl.has(code) ? "rtl" : "ltr");
 // Someone reading the page in Arabic sees Arabic content first, where it exists.
 const firstOf = (codes, fallback) => [ui === "ar" ? "ar" : null, ...preferred].find((code) => codes.includes(code)) ?? fallback;
@@ -197,7 +221,7 @@ const sources = {
             h("span", {}, h("b", {}, item.title), people ? h("small", {}, people) : null),
             file ? (href ? h("a", { href, dir: "ltr" }, label) : h("small", {}, label)) : null);
         })),
-        credit("IslamHouse.com", `https://islamhouse.com/${encodeURIComponent(own.lang)}/${encodeURIComponent(own.type)}/${encodeURIComponent(own.lang)}/1/`, word("keyNote")),
+        credit("IslamHouse.com", `https://islamhouse.com/${encodeURIComponent(own.lang)}/${encodeURIComponent(own.type)}/${encodeURIComponent(own.lang)}/${own.page}/`, word("keyNote")),
       ],
       code: { root: "data", name: "item", each: true, print: ["title"] },
     };
@@ -228,40 +252,48 @@ function stepper(label, value, max, change) {
 
 // ---------------------------------------------------------------- the code to copy
 
+// Quotes a URL for the generated code, so a value that contains quotes, backslashes or $ cannot break out.
+const quoted = (value, dollar = false) => {
+  const text = JSON.stringify(String(value));
+  return dollar ? text.replace(/\$/g, "\\$") : text;
+};
+const phpQuoted = (value) => `'${String(value).replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
+const shellQuoted = (value) => `"${String(value).replace(/(["\\$`])/g, "\\$1")}"`;
+
 const codes = {
   JavaScript: (url, { root, name, each, print }) => [
-    `const response = await fetch("${url}");`,
+    `const response = await fetch(${quoted(url)});`,
     root ? `const { ${root} } = await response.json();` : `const ${name} = await response.json();`,
-    each ? `for (const ${name} of ${root}) {\n  console.log(${name}.title, ${name}.attachments[0]?.url);\n}` : print.map((field) => `console.log(${name}.${field});`).join("\n"),
+    each ? `for (const ${name} of ${root}) {\n  console.log(${name}.title, ${name}.attachments?.[0]?.url);\n}` : print.map((field) => `console.log(${name}.${field});`).join("\n"),
   ].join("\n"),
   Python: (url, { root, name, each, print }) => [
     "import requests  # pip install requests", "",
-    `${each ? root : name} = requests.get("${url}", timeout=30).json()${root ? `["${root}"]` : ""}`,
-    each ? `for ${name} in ${root}:\n    files = ${name}["attachments"]\n    print(${name}["title"], files[0]["url"] if files else "")` : print.map((field) => `print(${name}["${field}"])`).join("\n"),
+    `${each ? root : name} = requests.get(${quoted(url)}, timeout=30).json()${root ? `["${root}"]` : ""}`,
+    each ? `for ${name} in ${root}:\n    files = ${name}.get("attachments") or []\n    print(${name}.get("title", ""), files[0].get("url", "") if files else "")` : print.map((field) => `print(${name}.get("${field}", ""))`).join("\n"),
   ].join("\n"),
   Dart: (url, { root, name, each, print }) => [
     "import 'dart:convert';", "import 'package:http/http.dart' as http; // flutter pub add http", "",
     "Future<void> main() async {",
-    `  final response = await http.get(Uri.parse('${url}'));`,
+    `  final response = await http.get(Uri.parse(${quoted(url, true)}));`,
     `  final ${each ? root : name} = jsonDecode(utf8.decode(response.bodyBytes))${root ? `['${root}']` : ""};`,
-    each ? `  for (final ${name} in ${root}) {\n    final files = ${name}['attachments'] as List;\n    print('\${${name}['title']} \${files.isEmpty ? '' : files.first['url']}');\n  }` : print.map((field) => `  print(${name}['${field}']);`).join("\n"),
+    each ? `  for (final ${name} in ${root}) {\n    final files = (${name}['attachments'] as List?) ?? const [];\n    print('\${${name}['title']} \${files.isEmpty ? '' : files.first['url']}');\n  }` : print.map((field) => `  print(${name}['${field}']);`).join("\n"),
     "}",
   ].join("\n"),
   Kotlin: (url, { root, name, each, print }) => [
     "import java.net.URI", "import org.json.JSONObject", "",
     "// On Android, call this away from the main thread.", "fun main() {",
-    `    val answer = JSONObject(URI("${url}").toURL().readText())`,
+    `    val answer = JSONObject(URI(${quoted(url, true)}).toURL().readText())`,
     each
-      ? `    val ${root} = answer.getJSONArray("${root}")\n    for (i in 0 until ${root}.length()) {\n        val ${name} = ${root}.getJSONObject(i)\n        val file = ${name}.getJSONArray("attachments").optJSONObject(0)\n        println(${name}.getString("title") + " " + (file?.getString("url") ?: ""))\n    }`
-      : [root ? `    val ${name} = answer.getJSONObject("${root}")` : null, ...print.map((field) => `    println(${root ? name : "answer"}.getString("${field}"))`)].filter(Boolean).join("\n"),
+      ? `    val ${root} = answer.getJSONArray("${root}")\n    for (i in 0 until ${root}.length()) {\n        val ${name} = ${root}.getJSONObject(i)\n        val file = ${name}.optJSONArray("attachments")?.optJSONObject(0)\n        println(${name}.optString("title", "") + " " + (file?.optString("url", "") ?: ""))\n    }`
+      : [root ? `    val ${name} = answer.getJSONObject("${root}")` : null, ...print.map((field) => `    println(${root ? name : "answer"}.optString("${field}", ""))`)].filter(Boolean).join("\n"),
     "}",
   ].join("\n"),
   PHP: (url, { root, name, each, print }) => [
     "<?php",
-    `$${each ? root : name} = json_decode(file_get_contents("${url}"), true)${root ? `["${root}"]` : ""};`,
-    each ? `foreach ($${root} as $${name}) {\n    echo $${name}["title"], " ", $${name}["attachments"][0]["url"] ?? "", PHP_EOL;\n}` : print.map((field) => `echo $${name}["${field}"], PHP_EOL;`).join("\n"),
+    `$${each ? root : name} = json_decode(file_get_contents(${phpQuoted(url)}), true)${root ? `["${root}"]` : ""};`,
+    each ? `foreach ($${root} as $${name}) {\n    echo $${name}["title"] ?? "", " ", $${name}["attachments"][0]["url"] ?? "", PHP_EOL;\n}` : print.map((field) => `echo $${name}["${field}"] ?? "", PHP_EOL;`).join("\n"),
   ].join("\n"),
-  cURL: (url) => `curl "${url}"`,
+  cURL: (url) => `curl ${shellQuoted(url)}`,
   JSON: (url, shape, body) => JSON.stringify(body, null, 2),
 };
 
@@ -318,11 +350,19 @@ function tabs(list, buttons, choose) {
   };
   for (const button of buttons) button.onclick = () => activate(button);
   list.onkeydown = (event) => {
-    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
     const at = buttons.indexOf(document.activeElement);
-    if (!step || at < 0) return;
+    if (at < 0) return;
+    let nextAt;
+    if (event.key === "Home") nextAt = 0;
+    else if (event.key === "End") nextAt = buttons.length - 1;
+    else {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (!step) return;
+      const direction = getComputedStyle(list).direction === "rtl" ? -1 : 1;
+      nextAt = (at + step * direction + buttons.length) % buttons.length;
+    }
     event.preventDefault();
-    const next = buttons[(at + step + buttons.length) % buttons.length];
+    const next = buttons[nextAt];
     next.focus();
     activate(next);
   };
@@ -331,30 +371,39 @@ function tabs(list, buttons, choose) {
 const sourceButtons = [...document.querySelectorAll("[data-source-tab]")];
 tabs($(".tabs"), sourceButtons, (button) => {
   state.source = button.dataset.sourceTab;
+  $("[data-preview]").setAttribute("aria-labelledby", button.id);
   run();
 });
 for (const button of sourceButtons) {
   const active = button.dataset.sourceTab === state.source;
   button.setAttribute("aria-selected", String(active));
   button.tabIndex = active ? 0 : -1;
+  if (active) $("[data-preview]").setAttribute("aria-labelledby", button.id);
 }
 
-const codeButtons = Object.keys(codes).map((name) => h("button", { type: "button", role: "tab", "aria-selected": String(name === state.code), tabIndex: name === state.code ? 0 : -1 }, name));
+const codeButtons = Object.keys(codes).map((name) => h("button", { type: "button", role: "tab", id: `code-tab-${name}`, "aria-controls": "code-panel", "aria-selected": String(name === state.code), tabIndex: name === state.code ? 0 : -1 }, name));
+const codePanel = $("[data-code]").closest("pre");
+codePanel.id = "code-panel";
+codePanel.setAttribute("role", "tabpanel");
+codePanel.setAttribute("aria-labelledby", `code-tab-${state.code}`);
 $("[data-code-tabs]").append(...codeButtons);
 tabs($("[data-code-tabs]"), codeButtons, (button) => {
   state.code = button.textContent;
+  codePanel.setAttribute("aria-labelledby", button.id);
   showCode();
 });
 
+const copyTimers = new WeakMap();
 async function copy(button, text) {
   const label = button.querySelector("span");
+  clearTimeout(copyTimers.get(button));
   try {
     await navigator.clipboard.writeText(text);
     label.textContent = word("copied");
   } catch {
     label.textContent = word("copyFailed");
   }
-  setTimeout(() => { label.textContent = word("copy"); }, 1600);
+  copyTimers.set(button, setTimeout(() => { label.textContent = word("copy"); }, 1600));
 }
 $("[data-copy]").onclick = (event) => copy(event.currentTarget, $("[data-code]").textContent);
 for (const button of document.querySelectorAll("[data-copy-next]")) button.onclick = () => copy(button, button.closest(".code").querySelector("code").textContent);
@@ -410,8 +459,8 @@ function translate() {
     node.textContent = ui === "ar" ? AR[node.dataset.i18n] : node.dataset.en;
   }
   for (const node of document.querySelectorAll("[data-i18n-label]")) {
-    node.dataset.en ??= node.ariaLabel;
-    node.ariaLabel = ui === "ar" ? AR[node.dataset.i18nLabel] : node.dataset.en;
+    node.dataset.en ??= node.getAttribute("aria-label") ?? "";
+    node.setAttribute("aria-label", ui === "ar" ? AR[node.dataset.i18nLabel] : node.dataset.en);
   }
   for (const image of document.querySelectorAll("[data-badge]")) image.src = `assets/badges/${image.dataset.badge}${ui === "ar" ? "-ar" : ""}.svg`;
   const toggle = $("[data-lang-toggle]");
@@ -427,13 +476,19 @@ $("[data-lang-toggle]").onclick = () => {
   showStatus();
   run();
 };
+const currentTheme = () => document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+function syncThemeButton() {
+  $("[data-theme-toggle]").setAttribute("aria-pressed", String(currentTheme() === "dark"));
+}
 $("[data-theme-toggle]").onclick = () => {
-  const dark = getComputedStyle(document.documentElement).colorScheme === "dark";
-  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  document.documentElement.dataset.theme = currentTheme() === "dark" ? "light" : "dark";
   localStorageSet("theme", document.documentElement.dataset.theme);
+  syncThemeButton();
 };
+$("[data-fields]").addEventListener("submit", (event) => event.preventDefault());
 
 translate();
+syncThemeButton();
 showStarters();
 run();
 showUpdates();
