@@ -113,6 +113,7 @@ h2 { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem); font-weight: 700; }
 .foot { margin-top: clamp(4rem, 9vw, 7rem); border-top: 1px solid var(--line); padding: 2rem 0 3rem; }
 .foot__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; }
 .foot p { margin: 0; }
+.retry { text-align: center; }
 
 @media (max-width: 60rem) {
   .top__nav { display: none; }

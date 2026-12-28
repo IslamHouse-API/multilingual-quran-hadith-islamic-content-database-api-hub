@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://quranenc.com https://hadeethenc.com https://api3.islamhouse.com; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Quran, Hadith and Islamic library APIs for developers</title>
 <meta name="description" content="Free APIs for Quran translations, authentic hadith and Islamic books, audio and video in more than 130 languages. Try them live, copy the code and start from a ready project.">
 <link rel="canonical" href="https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/">
@@ -15,7 +17,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b70b5'/%3E%3Cpath d='M7 9h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H7zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/Hafs_20.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site/site.css">
-<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<script src="site/theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#try" data-i18n="skip">Skip to the live panel</a>
@@ -107,7 +109,7 @@
     "hadeethenc": { "url": "https://hadeethenc.com/mcp/" },
     "islamic-content": {
       "command": "npx",
-      "args": ["-y", "islamic-content-mcp-server"]
+      "args": ["-y", "islamic-content-mcp-server@1.1.12"]
     }
   }
 }</code></pre>
@@ -115,7 +117,7 @@
       <p class="sub sub--next" data-i18n="ai.skill">Coding with Claude Code, Codex, Cursor or another agent? This teaches it the three services:</p>
       <div class="code">
         <div class="code__bar"><span class="code__name">bash</span><button type="button" class="copy" data-copy-next><span data-i18n="copy">Copy</span></button></div>
-        <pre dir="ltr" tabindex="0"><code>npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code></pre>
+        <pre dir="ltr" tabindex="0"><code>npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code></pre>
       </div>
       <p class="links"><a href="llms.txt">llms.txt</a><a href="openapi/quranenc.json">OpenAPI: QuranEnc</a><a href="openapi/hadeethenc.json">OpenAPI: HadeethEnc</a><a href="openapi/islamhouse.json">OpenAPI: IslamHouse</a></p>
     </div>
@@ -126,7 +128,7 @@
         <li data-i18n="credit.2">Name the source and the translator or author next to it.</li>
         <li data-i18n="credit.3">Keep the version number and update your copy when it changes.</li>
         <li data-i18n="credit.4">Keep unsuitable advertising away from it.</li>
-        <li data-i18n="credit.5">Keep it free for your readers, also in a paid app.</li>
+        <li data-i18n="credit.5">Commercial use is allowed; printed copies may be sold only to cover reasonable costs.</li>
       </ul>
       <p class="badges"><img data-badge="quranenc" src="assets/badges/quranenc.svg" alt="Quran translations: QuranEnc.com" height="28"><img data-badge="hadeethenc" src="assets/badges/hadeethenc.svg" alt="Hadith: HadeethEnc.com" height="28"><img data-badge="islamhouse" src="assets/badges/islamhouse.svg" alt="Content: IslamHouse.com" height="28"></p>
       <p class="links"><a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/blob/main/docs/ATTRIBUTION.md" data-i18n="credit.badges">Badges and wording to copy</a><a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#-what-is-allowed" data-i18n="credit.policy">Full usage policy</a></p>

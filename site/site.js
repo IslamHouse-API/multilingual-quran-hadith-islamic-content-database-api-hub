@@ -12,7 +12,9 @@ const TYPES = ["books", "articles", "audios", "videos", "fatwa", "showall"];
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
 const preferred = navigator.languages.map((tag) => tag.split("-")[0].toLowerCase());
-let ui = params.get("ui") ?? localStorageGet("ui") ?? (preferred[0] === "ar" ? "ar" : "en");
+const storedUi = localStorageGet("ui");
+const chosenUi = params.get("ui") ?? storedUi;
+let ui = chosenUi === "ar" || chosenUi === "en" ? chosenUi : (preferred[0] === "ar" ? "ar" : "en");
 const word = (key) => WORDS[key][ui === "ar" ? 1 : 0];
 
 function localStorageGet(key) {
@@ -22,17 +24,28 @@ function localStorageSet(key, value) {
   try { localStorage.setItem(key, value); } catch { /* private window */ }
 }
 
+const UNSAFE_PROPS = new Set(["innerHTML", "outerHTML", "insertAdjacentHTML", "srcdoc", "style"]);
+
 /** Builds an element. Content from the APIs is only ever added as text. */
 function h(tag, props = {}, ...children) {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(props)) {
-    if (value == null || value === false) continue;
+    if (value == null || value === false || UNSAFE_PROPS.has(key)) continue;
+    if (/^on/i.test(key) && typeof value !== "function") continue;
     if (key in node) node[key] = value;
-    else node.setAttribute(key, value === true ? "" : value);
+    else node.setAttribute(key, value === true ? "" : String(value));
   }
   node.append(...children.flat().filter((child) => child != null));
   return node;
 }
+
+/** Accepts only absolute HTTPS links from API data. */
+const safeHref = (raw) => {
+  try {
+    const url = new URL(String(raw));
+    return url.protocol === "https:" ? url.href : null;
+  } catch { return null; }
+};
 
 // ---------------------------------------------------------------- requests
 
@@ -51,6 +64,7 @@ async function request(url) {
   const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
   const text = await response.text();
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (text.length > 5_000_000) throw new Error("The answer is too large.");
   const body = JSON.parse(text);
   if (body.error) throw new Error(body.error);
   return { body, ms: Math.round(performance.now() - start), bytes: new Blob([text]).size };
@@ -81,47 +95,55 @@ const state = {
 
 const sources = {
   async quran(own) {
-    const [list, names] = await Promise.all([translations(), get(`${QURAN}/translations/sowar_names?iso_code=${ui}`)]);
+    const [list, names] = await Promise.all([translations(), get(`${QURAN}/translations/sowar_names?iso_code=${encodeURIComponent(ui)}`)]);
     const languages = [...new Set(list.map((entry) => entry.language_iso_code))]
       .map((code) => [code, nativeName(code) ?? list.find((entry) => entry.language_iso_code === code).title.split(" Translation")[0]])
       .sort((a, b) => a[1].localeCompare(b[1]));
     own.lang ??= firstOf(languages.map(([code]) => code), "en");
     const choices = list.filter((entry) => entry.language_iso_code === own.lang);
+    if (!choices.length) throw new Error("There is no data here.");
     if (!choices.some((entry) => entry.key === own.key)) own.key = choices[0].key;
     own.aya = Math.min(own.aya, AYAT[own.sura - 1]);
     const chosen = choices.find((entry) => entry.key === own.key);
-    const url = `${QURAN}/translation/aya/${own.key}/${own.sura}/${own.aya}`;
+    const url = `${QURAN}/translation/aya/${encodeURIComponent(own.key)}/${own.sura}/${own.aya}`;
     const answer = await get(url);
-    const verse = answer.body.result;
+    const verse = answer.body?.result;
+    if (!verse) throw new Error("There is no data here.");
     return {
       url, answer,
       hint: word("quranHint").replace("{n}", list.length).replace("{m}", languages.length),
       fields: [
         select(word("language"), languages, own.lang, (value) => { own.lang = value; }),
         select(word("translation"), choices.map((entry) => [entry.key, entry.title.split(" - ").slice(1).join(" - ") || entry.title]), own.key, (value) => { own.key = value; }),
-        select(word("sura"), Object.entries(names.body).map(([number, name]) => [number, `${number}. ${name}`]), String(own.sura), (value) => { own.sura = Number(value); own.aya = 1; }),
+        select(word("sura"), Object.entries(names.body && typeof names.body === "object" ? names.body : {}).map(([number, name]) => [number, `${number}. ${name}`]), String(own.sura), (value) => { own.sura = Number(value); own.aya = 1; }),
         stepper(word("aya"), own.aya, AYAT[own.sura - 1], (value) => { own.aya = value; }),
       ],
       view: [
         h("p", { className: "ayah", lang: "ar", dir: "rtl" }, verse.arabic_text),
         h("p", { className: "reading", lang: own.lang, dir: chosen.direction }, verse.translation),
         verse.footnotes ? more(word("footnotes"), verse.footnotes, own.lang, chosen.direction) : null,
-        credit("QuranEnc.com", `https://quranenc.com/en/browse/${own.key}/${own.sura}/${own.aya}`, chosen.title, `${word("version")} ${chosen.version}`),
+        credit("QuranEnc.com", `https://quranenc.com/en/browse/${encodeURIComponent(own.key)}/${own.sura}/${own.aya}`, chosen.title, `${word("version")} ${chosen.version}`),
       ],
       code: { root: "result", name: "result", print: ["arabic_text", "translation"] },
     };
   },
 
   async hadith(own) {
-    const languages = (await get(`${HADITH}/languages`)).body.map((entry) => [entry.code, entry.native]);
+    const languageList = (await get(`${HADITH}/languages`)).body;
+    if (!Array.isArray(languageList)) throw new Error("There is no data here.");
+    const languages = languageList.map((entry) => [entry.code, entry.native]);
     own.lang ??= firstOf(languages.map(([code]) => code), "en");
-    const topics = (await get(`${HADITH}/categories/roots?language=${own.lang}`)).body.filter((topic) => Number(topic.hadeeths_count) > 0);
+    const rootTopics = (await get(`${HADITH}/categories/roots?language=${encodeURIComponent(own.lang)}`)).body;
+    const topics = (Array.isArray(rootTopics) ? rootTopics : []).filter((topic) => Number(topic.hadeeths_count) > 0);
+    if (!topics.length) throw new Error("There is no data here.");
     const topic = topics.find((entry) => entry.id === own.topic) ?? topics[0];
     own.topic = topic.id;
     own.number = Math.min(own.number, Number(topic.hadeeths_count));
-    const list = (await get(`${HADITH}/hadeeths/list?language=${own.lang}&category_id=${own.topic}&page=${own.number}&per_page=1`)).body;
-    const total = Number(list.meta.total_items);
-    const url = `${HADITH}/hadeeths/one?language=${own.lang}&id=${list.data[0].id}`;
+    const list = (await get(`${HADITH}/hadeeths/list?language=${encodeURIComponent(own.lang)}&category_id=${encodeURIComponent(own.topic)}&page=${own.number}&per_page=1`)).body;
+    const total = Number(list?.meta?.total_items) || 0;
+    const first = list?.data?.[0];
+    if (!first?.id) throw new Error("There is no data here.");
+    const url = `${HADITH}/hadeeths/one?language=${encodeURIComponent(own.lang)}&id=${encodeURIComponent(first.id)}`;
     const answer = await get(url);
     const hadith = answer.body;
     return {
@@ -135,24 +157,28 @@ const sources = {
       view: [
         h("p", { className: "reading reading--clamp", lang: own.lang, dir: direction(own.lang) }, hadith.hadeeth),
         hadith.explanation ? more(word("explanation"), hadith.explanation, own.lang, direction(own.lang)) : null,
-        credit("HadeethEnc.com", `https://hadeethenc.com/${own.lang}/browse/hadith/${hadith.id}`, hadith.grade, hadith.attribution),
+        credit("HadeethEnc.com", `https://hadeethenc.com/${encodeURIComponent(own.lang)}/browse/hadith/${encodeURIComponent(hadith.id)}`, hadith.grade, hadith.attribution),
       ],
       code: { root: null, name: "hadith", print: ["hadeeth", "grade"] },
     };
   },
 
   async library(own) {
-    const home = (await get(`${LIBRARY}/main/home/json`)).body.data.filter((entry) => entry.active && entry.total_items > 0);
+    const homeBody = (await get(`${LIBRARY}/main/home/json`)).body;
+    const home = (Array.isArray(homeBody?.data) ? homeBody.data : []).filter((entry) => entry.active && entry.total_items > 0);
+    if (!home.length) throw new Error("There is no data here.");
     const languages = home.map((entry) => [entry.language_code, `${nativeName(entry.language_code) ?? entry.title} (${entry.total_items.toLocaleString("en")})`]).sort((a, b) => a[1].localeCompare(b[1]));
     own.lang ??= firstOf(languages.map(([code]) => code), "en");
-    const blocks = (await get(`${LIBRARY}/main/sitecontent/${own.lang}/${own.lang}/json`)).body;
-    const types = TYPES.map((type) => blocks.find((block) => block.block_name === type)).filter(Boolean);
+    const blocks = (await get(`${LIBRARY}/main/sitecontent/${encodeURIComponent(own.lang)}/${encodeURIComponent(own.lang)}/json`)).body;
+    const types = Array.isArray(blocks) ? TYPES.map((type) => blocks.find((block) => block.block_name === type)).filter(Boolean) : [];
+    if (!types.length) throw new Error("There is no data here.");
     const type = types.find((block) => block.block_name === own.type) ?? types[0];
     own.type = type.block_name;
-    const pages = Math.ceil(type.items_count / 4);
+    const pages = Math.max(1, Math.ceil(type.items_count / 4));
     own.page = Math.min(own.page, pages);
-    const url = `${LIBRARY}/main/${own.type}/${own.lang}/${own.lang}/${own.page}/4/json`;
+    const url = `${LIBRARY}/main/${encodeURIComponent(own.type)}/${encodeURIComponent(own.lang)}/${encodeURIComponent(own.lang)}/${own.page}/4/json`;
     const answer = await get(url);
+    const items = Array.isArray(answer.body?.data) ? answer.body.data : [];
     return {
       url, answer,
       hint: word("libraryHint").replace("{m}", languages.length),
@@ -162,14 +188,16 @@ const sources = {
         stepper(word("page"), own.page, pages, (value) => { own.page = value; }),
       ],
       view: [
-        h("ul", { className: "shelf", lang: own.lang, dir: direction(own.lang) }, answer.body.data.map((item) => {
+        h("ul", { className: "shelf", lang: own.lang, dir: direction(own.lang) }, items.map((item) => {
           const people = [...new Set((item.prepared_by ?? []).map((person) => person.title).filter(Boolean))].slice(0, 2).join(" · ");
           const file = item.attachments?.[0];
+          const href = file ? safeHref(file.url) : null;
+          const label = file ? `${file.extension_type}${/^0 /.test(file.size ?? "0 ") ? "" : ` ${file.size}`}` : "";
           return h("li", {},
             h("span", {}, h("b", {}, item.title), people ? h("small", {}, people) : null),
-            file ? h("a", { href: file.url, dir: "ltr" }, `${file.extension_type}${/^0 /.test(file.size ?? "0 ") ? "" : ` ${file.size}`}`) : null);
+            file ? (href ? h("a", { href, dir: "ltr" }, label) : h("small", {}, label)) : null);
         })),
-        credit("IslamHouse.com", `https://islamhouse.com/${own.lang}/${own.type}/`, word("keyNote")),
+        credit("IslamHouse.com", `https://islamhouse.com/${encodeURIComponent(own.lang)}/${encodeURIComponent(own.type)}/${encodeURIComponent(own.lang)}/1/`, word("keyNote")),
       ],
       code: { root: "data", name: "item", each: true, print: ["title"] },
     };
@@ -272,7 +300,7 @@ async function run() {
     preview.replaceChildren(...[
       h("p", { className: "problem" }, word(empty ? "empty" : "failed")),
       empty ? null : h("p", { className: "problem", dir: "ltr" }, String(error.message)),
-      empty ? null : h("p", { style: "text-align:center" }, h("button", { type: "button", className: "chip", onclick: run }, word("retry"))),
+      empty ? null : h("p", { className: "retry" }, h("button", { type: "button", className: "chip", onclick: run }, word("retry"))),
     ].filter(Boolean));
   } finally {
     if (mine === turn) preview.setAttribute("aria-busy", "false");
@@ -319,9 +347,13 @@ tabs($("[data-code-tabs]"), codeButtons, (button) => {
 });
 
 async function copy(button, text) {
-  await navigator.clipboard.writeText(text);
   const label = button.querySelector("span");
-  label.textContent = word("copied");
+  try {
+    await navigator.clipboard.writeText(text);
+    label.textContent = word("copied");
+  } catch {
+    label.textContent = word("copyFailed");
+  }
   setTimeout(() => { label.textContent = word("copy"); }, 1600);
 }
 $("[data-copy]").onclick = (event) => copy(event.currentTarget, $("[data-code]").textContent);

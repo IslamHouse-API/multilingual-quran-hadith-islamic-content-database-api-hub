@@ -1,31 +1,65 @@
 // A Quran reader on top of the QuranEnc API. Plain JavaScript: open index.html through any web server.
 const API = "https://quranenc.com/api/v1";
+const MAX_CHARS = 5_000_000;
 const $ = (id) => document.getElementById(id);
 
 const get = async (path) => {
-  const response = await fetch(API + path);
+  const response = await fetch(API + path, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`The API answered ${response.status}`);
-  return response.json();
+  const text = await response.text();
+  if (text.length > MAX_CHARS) throw new Error("The answer is too large");
+  return JSON.parse(text);
+};
+
+const storageGet = (key) => {
+  try { return localStorage.getItem(key) ?? ""; } catch { return ""; }
+};
+const storageSet = (key, value) => {
+  try { localStorage.setItem(key, value); } catch { /* storage can be disabled */ }
 };
 
 /** Text from the API is added as text, never as HTML. */
-const element = (tag, props, ...children) => {
-  const node = Object.assign(document.createElement(tag), props);
+const UNSAFE = new Set(["innerHTML", "outerHTML", "insertAdjacentHTML", "srcdoc", "style"]);
+const element = (tag, props = {}, ...children) => {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value == null || UNSAFE.has(key)) continue;
+    if (/^on/i.test(key) && typeof value !== "function") continue;
+    if (key in node) node[key] = value;
+    else node.setAttribute(key, value);
+  }
   node.append(...children);
   return node;
 };
 
-// The address remembers the place, so it can be bookmarked and shared: #english_saheeh/2/255
-const place = () => {
-  const [translation, sura, aya] = (location.hash.slice(1) || localStorage.getItem("place") || "").split("/");
-  return { translation, sura: Number(sura) || 1, aya: Number(aya) || 0 };
+const whole = (value, min, max, fallback) => {
+  const number = Math.trunc(Number(value));
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
 };
 
-const [{ translations }, names, arabicNames] = await Promise.all([
-  get("/translations/list"),
-  get("/translations/sowar_names?iso_code=en"),
-  get("/translations/sowar_names?iso_code=ar"),
-]);
+// The address remembers the place, so it can be bookmarked and shared: #english_saheeh/2/255
+const place = () => {
+  const [translation, sura, aya] = (location.hash.slice(1) || storageGet("place")).split("/");
+  return { translation: typeof translation === "string" ? translation : "", sura: whole(sura, 1, 114, 1), aya: whole(aya, 0, 286, 0) };
+};
+
+let translations = [];
+let names = {};
+let arabicNames = {};
+$("message").textContent = "Loading";
+try {
+  const [list, surahNames, arabicSurahNames] = await Promise.all([
+    get("/translations/list"),
+    get("/translations/sowar_names?iso_code=en"),
+    get("/translations/sowar_names?iso_code=ar"),
+  ]);
+  translations = Array.isArray(list?.translations) ? list.translations : [];
+  names = surahNames && typeof surahNames === "object" ? surahNames : {};
+  arabicNames = arabicSurahNames && typeof arabicSurahNames === "object" ? arabicSurahNames : {};
+} catch (error) {
+  $("message").textContent = `${error.message}. Check your connection, then reload the page.`;
+}
+
 const mine = navigator.language.split("-")[0];
 const fallback = translations.find((entry) => entry.language_iso_code === mine) ?? translations.find((entry) => entry.key === "english_saheeh");
 
@@ -35,23 +69,29 @@ $("translation").append(...[...translations].sort((a, b) => a.title.localeCompar
 async function show() {
   const now = place();
   const translation = translations.find((entry) => entry.key === now.translation) ?? fallback;
-  $("sura").value = now.sura;
+  if (!translation) {
+    $("message").textContent = translations.length ? "Choose a translation." : "No translations are available right now. Reload the page later.";
+    return;
+  }
+  $("sura").value = String(now.sura);
   $("translation").value = translation.key;
-  $("name").textContent = arabicNames[now.sura];
+  $("name").textContent = arabicNames[now.sura] ?? "";
   // The basmala opens every surah but two: it is the first verse of Al-Fatihah, and At-Tawbah has none.
   $("basmala").hidden = now.sura === 1 || now.sura === 9;
   $("message").textContent = "Loading";
   $("verses").replaceChildren();
   try {
-    const { result } = await get(`/translation/sura/${translation.key}/${now.sura}`);
+    const key = encodeURIComponent(translation.key);
+    const answer = await get(`/translation/sura/${key}/${now.sura}`);
+    const result = Array.isArray(answer?.result) ? answer.result : [];
     $("verses").replaceChildren(...result.map((verse) =>
       element("li", { id: `aya-${verse.aya}` },
-        element("p", { className: "arabic", lang: "ar", dir: "rtl" }, `${verse.arabic_text} `, element("a", { href: `#${translation.key}/${now.sura}/${verse.aya}`, title: "Link to this verse" }, Number(verse.aya).toLocaleString("ar-EG"))),
+        element("p", { className: "arabic", lang: "ar", dir: "rtl" }, `${verse.arabic_text} `, element("a", { href: `#${key}/${now.sura}/${verse.aya}`, title: "Link to this verse" }, Number(verse.aya).toLocaleString("ar-EG"))),
         element("p", { lang: translation.language_iso_code, dir: translation.direction }, verse.translation),
         ...(verse.footnotes ? [element("details", {}, element("summary", {}, "Footnotes"), element("p", { lang: translation.language_iso_code, dir: translation.direction }, verse.footnotes))] : []))));
-    $("source").replaceChildren("Source: ", element("a", { href: `https://quranenc.com/en/browse/${translation.key}/${now.sura}` }, "QuranEnc.com"), `, ${translation.title}, version ${translation.version}`);
+    $("source").replaceChildren("Source: ", element("a", { href: `https://quranenc.com/en/browse/${key}/${now.sura}` }, "QuranEnc.com"), `, ${translation.title}, version ${translation.version}`);
     $("message").textContent = "";
-    localStorage.setItem("place", `${translation.key}/${now.sura}/${now.aya}`);
+    storageSet("place", `${translation.key}/${now.sura}/${now.aya}`);
     if (now.aya) $(`aya-${now.aya}`)?.scrollIntoView({ block: "center" });
     else scrollTo(0, 0);
   } catch (error) {
@@ -59,8 +99,8 @@ async function show() {
   }
 }
 
-const go = () => { location.hash = `${$("translation").value}/${$("sura").value}`; };
+const go = () => { location.hash = `${encodeURIComponent($("translation").value)}/${$("sura").value}`; };
 $("sura").onchange = go;
 $("translation").onchange = go;
 addEventListener("hashchange", show);
-show();
+if (translations.length) show();
