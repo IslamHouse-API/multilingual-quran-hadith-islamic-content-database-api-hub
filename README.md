@@ -347,7 +347,7 @@ The project uses a unified directory of **147 approved languages**. Actual conte
 
 ## 📝 License
 
-The **MIT License** applies to the repository code, original technical documentation, and code examples.
+The **MIT License** applies to the repository code, original technical documentation, and code examples. See [NOTICE.md](NOTICE.md) for the third-party content and fonts that it does not cover.
 
 Islamic content is governed by the usage policy described in this README.
 
