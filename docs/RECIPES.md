@@ -108,11 +108,13 @@ Each item has `attachments` with `url`, `extension_type` (PDF, DOCX, EPUB, MP3, 
 
 Do not collect the content request by request. Ready databases exist:
 
-| Content | SQLite file | Other formats |
+| Content | Ready file | Other formats |
 |---|---|---|
-| A Quran translation | `database_url` in [the list](https://quranenc.com/api/v1/translations/list) | CSV, XML and Excel in the same list; PDF and EPUB for some |
-| All hadiths of a language | `https://hadeethenc.com/en/browse/download/en/sqlite` (change the second `en`) | [CSV, Excel and PDF](https://hadeethenc.com/en/home#downloads) |
+| A Quran translation | ZIP with a SQLite database, from `database_url` in [the list](https://quranenc.com/api/v1/translations/list) | CSV, XML and Excel in the same list; PDF and EPUB for some |
+| All hadiths of a language | ZIP with a SQLite database: `https://hadeethenc.com/en/browse/download/en/sqlite` (change the second `en`) | [CSV, Excel and PDF](https://hadeethenc.com/en/home#downloads) |
 | The Arabic text of the Quran with its font | | [CSV and font package](https://quranenc.com/downloads/assets/Hafs_20.zip) |
+
+Both ready files are ZIP archives: unzip the `.sqlite` file inside before opening it.
 
 ```sql
 -- Quran translation

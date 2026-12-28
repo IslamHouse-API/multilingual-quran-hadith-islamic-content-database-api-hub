@@ -13,11 +13,7 @@ Copy `widget.js` to your site, then paste this where the hadith should appear:
 <hadith-of-the-day lang="en"></hadith-of-the-day>
 ```
 
-To try it without copying anything, load the file from this address instead of `/widget.js`:
-
-```text
-https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/examples/web-hadith-widget/widget.js
-```
+To try it without copying anything, [open the demo page](https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/examples/web-hadith-widget/). Do not load `widget.js` on a production site from the `main` branch of this repository: that file can change without notice. Copy `widget.js` into your site, or load a versioned copy that you control.
 
 | Attribute | Meaning | Default |
 |---|---|---|

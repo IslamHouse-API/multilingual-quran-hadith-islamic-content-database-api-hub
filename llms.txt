@@ -1,14 +1,14 @@
 # Islamic Content API Hub
 
-> Free, public APIs for reviewed Islamic content: Quran translations (QuranEnc.com), authentic hadiths with explanations (HadeethEnc.com) and a library of books, articles, audio and video in more than 130 languages (IslamHouse.com). No sign-up. All of them accept requests from browsers (CORS is open).
+> Free, public APIs for reviewed Islamic content: Quran translations (QuranEnc.com), authentic hadiths with explanations (HadeethEnc.com) and a library of books, articles, audio and video in more than 130 languages (IslamHouse.com). No sign-up. Simple GET requests work directly from browsers (CORS is open).
 
 Rules for any answer or app that uses the content:
 
 - Show the text exactly as returned. Never quote the Quran or a hadith from memory.
-- An AI assistant retrieves and quotes. It does not translate, summarise or explain a verse or a hadith in its own words. Use the published explanation of the hadith.
+- An AI assistant quotes the published text exactly. For meaning, use the published explanation; a summary or explanation of its own must not be presented as the published text.
 - Name the source: the site, and the translation title with its version, or the hadith grade and attribution.
 - "Not found" means that the site does not have it. It does not mean that a hadith is weak or fabricated.
-- The content stays free for the reader, also inside paid apps: not behind a subscription.
+- Commercial use is allowed; printed copies may be sold only to cover reasonable costs (see Sales and Pricing in the usage policy).
 
 ## Requests used most
 
@@ -19,7 +19,7 @@ Rules for any answer or app that uses the content:
 - A hadith: `GET https://hadeethenc.com/api/v1/hadeeths/one?language=en&id=4560` (hadeeth, grade, attribution, explanation, and the Arabic in hadeeth_ar)
 - Library list: `GET https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/{type}/{lang}/{lang}/{page}/{limit}/json` (types: books, articles, audios, videos, fatwa, showall; at most 50 a page; the key in the address is public)
 
-Numbers in QuranEnc and HadeethEnc answers are strings. Send your own User-Agent: the default one of Python's urllib is refused with 403.
+Numbers in QuranEnc and HadeethEnc answers are strings. Send your own User-Agent: the default one of Python's urllib is refused with 403. The `database_url` files and the HadeethEnc `sqlite` download are ZIP archives that contain a `.sqlite` file.
 
 ## Documentation
 
@@ -38,16 +38,16 @@ Numbers in QuranEnc and HadeethEnc answers are strings. Send your own User-Agent
 ## MCP servers
 
 - HadeethEnc, hosted: `https://hadeethenc.com/mcp/` (tools: get_supported_languages, search_hadeeths, get_hadeeth_by_id, get_hadeeths_by_ids)
-- npm, local: `npx -y islamic-content-mcp-server` (Quran translations, hadiths and other sites of the Association)
+- npm, local: `npx -y islamic-content-mcp-server@1.1.12` (Quran translations, hadiths and other sites; npm package published by an independent maintainer, not reviewed by IslamHouse.com)
 
 ## Skill for coding agents
 
-- `npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` installs [quran-hadith-api](skills/quran-hadith-api/SKILL.md): the requests, the rules for quoting, and a script that prints a verse or a hadith with its source
+- `npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` installs [quran-hadith-api](skills/quran-hadith-api/SKILL.md): the requests, the rules for quoting, and a script that prints a verse or a hadith with its source
 
 ## Packages
 
-- JavaScript and TypeScript: `npm install islamic-content-sdk`
-- Python: `pip install islamic-content-sdk`
+- JavaScript and TypeScript: `npm install islamic-content-sdk@1.0.7`
+- Python: `pip install islamic-content-sdk==1.0.7`
 
 ## Examples
 

@@ -48,9 +48,9 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/ar/ar/1/10/json
 <ul dir="rtl" align="right">
 <li><strong>أبدأ من مشروع يعمل:</strong> <a href="examples/README.md">المشاريع الجاهزة</a>، ومنها صفحة ويب وتطبيق Flutter وبوت تيليجرام.</li>
 <li><strong>أريد جوابًا مختصرًا:</strong> <a href="docs/RECIPES.md">الوصفات</a>، وفيها الحواشي والصوت والبحث والعمل بلا إنترنت وحلّ الأخطاء.</li>
-<li><strong>أريد حزمة جاهزة:</strong> <code>npm install islamic-content-sdk</code> أو <code>pip install islamic-content-sdk</code></li>
+<li><strong>أريد حزمة جاهزة:</strong> <code>npm install islamic-content-sdk@1.0.7</code> أو <code>pip install islamic-content-sdk==1.0.7</code></li>
 <li><strong>أبني مساعدًا ذكيًّا:</strong> <a href="docs/AI.md">دليل الذكاء الاصطناعي</a>، وفيه خوادم MCP جاهزة وتعليمات للمساعد.</li>
-<li><strong>أبرمج بمساعد مثل Claude Code أو Codex أو Cursor:</strong> علّمه الواجهات الثلاث بسطر واحد: <code>npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code> (<a href="docs/AI.md#teach-your-coding-agent">طرق أخرى</a>)</li>
+<li><strong>أبرمج بمساعد مثل Claude Code أو Codex أو Cursor:</strong> علّمه الواجهات الثلاث بسطر واحد: <code>npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code> (<a href="docs/AI.md#teach-your-coding-agent">طرق أخرى</a>)</li>
 <li><strong>أذكر المصدر كما ينبغي:</strong> <a href="docs/ATTRIBUTION.md">عبارات وشارات جاهزة</a>.</li>
 <li><strong>أرى ما بناه غيري، أو أعرض مشروعي:</strong> <a href="SHOWCASE.md">المعرض</a>.</li>
 <li><strong>أسأل أو أبلّغ عن خطأ:</strong> <a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions">النقاشات</a> · <a href="CONTRIBUTING.md">كيف تساعد</a> · <a href="CHANGELOG.md">الجديد</a></li>
