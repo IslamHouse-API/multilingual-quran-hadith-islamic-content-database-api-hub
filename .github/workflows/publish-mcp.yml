@@ -32,11 +32,15 @@ jobs:
             https://hadeethenc.com/*) ;;
             *) echo "Unexpected server URL: $url" >&2; exit 1 ;;
           esac
-          curl --fail --silent --show-error --proto '=https' --max-time 30 --retry 2 \
+          reply="$(curl --fail --silent --show-error --proto '=https' --max-time 30 --retry 2 \
             -X POST \
             -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0"}}}' \
-            -- "$url" | jq -e '.result.serverInfo'
+            -- "$url")"
+          if ! printf '%s\n' "$reply" | jq -e '.result.serverInfo' >/dev/null 2>&1; then
+            reply="$(printf '%s\n' "$reply" | sed -n 's/^data: //p' | head -n 1)"
+          fi
+          printf '%s\n' "$reply" | jq -e '.result.serverInfo'
       - name: Download and verify mcp-publisher
         run: |
           set -euo pipefail

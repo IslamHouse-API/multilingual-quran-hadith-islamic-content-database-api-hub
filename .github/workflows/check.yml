@@ -1,4 +1,4 @@
-# Runs on pull requests, pushes to main and by hand. The daily check of the services runs elsewhere, so nothing here is scheduled.
+# Runs on pull requests, pushes to main and by hand. It is not scheduled.
 name: Check
 on:
   pull_request:
