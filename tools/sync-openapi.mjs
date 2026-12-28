@@ -1,6 +1,7 @@
 // Refreshes the copies of the descriptions that QuranEnc and HadeethEnc publish on their own sites, then rebuilds the Postman collections.
 //   node tools/sync-openapi.mjs
 import { renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { readTextLimited } from "./openapi.mjs";
 
 const official = { quranenc: "https://quranenc.com/openapi.json", hadeethenc: "https://hadeethenc.com/openapi.json" };
 const expectedHosts = { quranenc: ["quranenc.com", "www.quranenc.com"], hadeethenc: ["hadeethenc.com", "www.hadeethenc.com"] };
@@ -10,8 +11,11 @@ const staged = new Map();
 for (const [id, url] of Object.entries(official)) {
   const response = await fetch(url, { signal: AbortSignal.timeout(45_000) });
   if (!response.ok) throw new Error(`${url} answered ${response.status}`);
-  const text = await response.text();
-  if (text.length > MAX_CHARS) throw new Error(`${url} answered with too much data`);
+  const finalUrl = new URL(response.url);
+  if (finalUrl.protocol !== "https:" || !expectedHosts[id].includes(finalUrl.hostname)) {
+    throw new Error(`${url} redirected to an unexpected address: ${finalUrl.href}`);
+  }
+  const text = await readTextLimited(response, MAX_CHARS);
   let spec;
   try {
     spec = JSON.parse(text);

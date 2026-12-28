@@ -1,6 +1,6 @@
 // Builds the Postman collections in /postman from the descriptions in /openapi, so the two never disagree.
 //   node tools/build-postman.mjs
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { baseUrl, operations, readSpec, resolve, services } from "./openapi.mjs";
 
 const out = new URL("../postman/", import.meta.url);
@@ -24,6 +24,7 @@ const sampleBody = (spec, operation) => {
 for (const id of services) {
   const spec = readSpec(id);
   const request = (operation) => {
+    if (operation.error) throw new Error(`${id}: ${operation.error}`);
     const query = operation.parameters.filter((parameter) => parameter.in === "query");
     const path = operation.path.replace(/\{([^}]+)\}/g, ":$1");
     const search = query
@@ -54,6 +55,18 @@ for (const id of services) {
     variable: [{ key: "baseUrl", value: baseUrl(spec) }],
     item: tags.length > 1 ? tags.map((tag) => ({ name: tag, item: all.filter((operation) => (operation.tags?.[0] ?? "API") === tag).map(request) })) : all.map(request),
   };
-  writeFileSync(new URL(`${id}.postman_collection.json`, out), `${JSON.stringify(collection, null, 2)}\n`);
+  const target = new URL(`${id}.postman_collection.json`, out);
+  const temporary = new URL(`.${id}.postman.tmp`, out);
+  try {
+    writeFileSync(temporary, `${JSON.stringify(collection, null, 2)}\n`);
+    renameSync(temporary, target);
+  } catch (error) {
+    try {
+      unlinkSync(temporary);
+    } catch {
+      // The temporary file was not written.
+    }
+    throw error;
+  }
   console.log(`${id}: ${all.length} requests`);
 }

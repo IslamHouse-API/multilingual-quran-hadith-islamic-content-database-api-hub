@@ -2,7 +2,7 @@
 //   node tools/check.mjs              all services
 //   node tools/check.mjs quranenc     one service
 //   node tools/check.mjs --json       machine-readable result
-import { exampleUrl, operations, readSpec, services } from "./openapi.mjs";
+import { exampleUrl, operations, readSpec, readTextLimited, services } from "./openapi.mjs";
 
 const MAX_CHARS = 5_000_000;
 const args = process.argv.slice(2);
@@ -19,39 +19,65 @@ if (unknownServices.length) {
   process.exit(2);
 }
 const results = [];
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function call(url) {
   const start = performance.now();
   try {
     const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(45_000) });
-    const text = await response.text();
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 5_000) : 0;
+    const text = await readTextLimited(response, MAX_CHARS);
     const ms = Math.round(performance.now() - start);
-    if (text.length > MAX_CHARS) return { ms, problem: "the answer is too large", retryable: false };
-    if (response.status === 204) return { ms, problem: null, retryable: false };
-    if (!response.ok) return { ms, problem: `HTTP ${response.status}`, retryable: response.status >= 500 || response.status === 429 };
-    if (!text) return { ms, problem: "the answer is empty", retryable: false };
+    if (response.status === 204) return { ms, problem: null, retryable: false, wait: 0 };
+    if (!response.ok) return { ms, problem: `HTTP ${response.status}`, retryable: response.status >= 500 || response.status === 429, wait };
+    if (!text) return { ms, problem: "the answer is empty", retryable: false, wait: 0 };
     let body;
     try {
       body = JSON.parse(text);
     } catch {
-      return { ms, problem: "the answer is not JSON", retryable: false };
+      return { ms, problem: "the answer is not JSON", retryable: false, wait: 0 };
     }
     const error = body && !Array.isArray(body) && body.error ? String(body.error) : null;
-    return { ms, problem: error && !/no data/i.test(error) ? error : null, retryable: false };
+    return { ms, problem: error && !/no data/i.test(error) ? error : null, retryable: false, wait: 0 };
   } catch (error) {
-    return { ms: Math.round(performance.now() - start), problem: String(error.cause?.code ?? error.message), retryable: true };
+    return { ms: Math.round(performance.now() - start), problem: String(error.cause?.code ?? error.message), retryable: true, wait: 0 };
   }
 }
 
 for (const service of wanted.length ? wanted : services) {
-  const spec = readSpec(service);
-  for (const operation of operations(spec).filter(({ method }) => method === "GET")) {
-    const url = exampleUrl(spec, operation);
+  let spec;
+  try {
+    spec = readSpec(service);
+  } catch (error) {
+    results.push({ service, operation: null, url: null, ms: 0, problem: `Could not read the description: ${error.message}`, retryable: false, wait: 0 });
+    continue;
+  }
+  let list;
+  try {
+    list = operations(spec).filter(({ method }) => method === "GET");
+  } catch (error) {
+    results.push({ service, operation: null, url: null, ms: 0, problem: `Could not read operations: ${error.message}`, retryable: false, wait: 0 });
+    continue;
+  }
+  for (const operation of list) {
+    const name = operation.operationId ?? `${operation.method} ${operation.path}`;
+    let url;
+    try {
+      url = exampleUrl(spec, operation);
+    } catch (error) {
+      results.push({ service, operation: name, url: null, ms: 0, problem: `Could not build the example URL: ${error.message}`, retryable: false, wait: 0 });
+      if (!args.includes("--json")) console.log(`FAIL ${String(0).padStart(5)} ms  ${service}.${name}  ${error.message}`);
+      continue;
+    }
     let outcome = await call(url);
     // One retry: a single dropped connection or server error is not a broken endpoint.
-    if (outcome.problem && outcome.retryable) outcome = await call(url);
-    results.push({ service, operation: operation.operationId, url, ...outcome });
-    if (!args.includes("--json")) console.log(`${outcome.problem ? "FAIL" : "ok  "} ${String(outcome.ms).padStart(5)} ms  ${service}.${operation.operationId}${outcome.problem ? `  ${outcome.problem}  ${url}` : ""}`);
+    if (outcome.problem && outcome.retryable) {
+      if (outcome.wait) await sleep(outcome.wait);
+      outcome = await call(url);
+    }
+    results.push({ service, operation: name, url, ...outcome });
+    if (!args.includes("--json")) console.log(`${outcome.problem ? "FAIL" : "ok  "} ${String(outcome.ms).padStart(5)} ms  ${service}.${name}${outcome.problem ? `  ${outcome.problem}  ${url}` : ""}`);
   }
 }
 

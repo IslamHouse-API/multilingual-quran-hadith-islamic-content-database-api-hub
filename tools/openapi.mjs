@@ -44,7 +44,36 @@ export function baseUrl(spec) {
   const server = Array.isArray(spec.servers) ? spec.servers[0] : undefined;
   if (!isObject(server) || typeof server.url !== "string") throw new Error("The description has no servers[0].url");
   const variables = isObject(server.variables) ? server.variables : {};
-  return Object.entries(variables).reduce((url, [name, variable]) => url.split(`{${name}}`).join(String(variable?.default ?? "")), server.url);
+  return Object.entries(variables).reduce((url, [name, variable]) => {
+    if (!isObject(variable) || variable.default === undefined) throw new Error(`The server variable "${name}" has no default value`);
+    return url.split(`{${name}}`).join(String(variable.default));
+  }, server.url);
+}
+
+/** Reads a response while it arrives, with a hard cap on its size. */
+export async function readTextLimited(response, limit = 5_000_000) {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > limit) throw new Error("The answer is too large");
+  if (!response.body?.getReader) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > limit) throw new Error("The answer is too large");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel().catch(() => {});
+      throw new Error("The answer is too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
 }
 
 const exampleOf = (parameter) =>
@@ -59,20 +88,26 @@ export function operations(spec) {
     return METHODS.filter((method) => isObject(methods[method])).map((method) => {
       const operation = methods[method];
       const own = Array.isArray(operation.parameters) ? operation.parameters : [];
-      const parameters = [...shared, ...own].map((entry) => {
-        const parameter = resolve(spec, entry);
-        if (!isObject(parameter)) throw new Error(`Bad parameter in ${method.toUpperCase()} ${path}`);
-        return { ...parameter, value: exampleOf(parameter) };
-      });
-      return { ...operation, path, method: method.toUpperCase(), parameters };
+      try {
+        const merged = new Map();
+        for (const entry of [...shared, ...own]) {
+          const parameter = resolve(spec, entry);
+          if (!isObject(parameter)) throw new Error(`Bad parameter in ${method.toUpperCase()} ${path}`);
+          merged.set(`${parameter.in}:${parameter.name}`, { ...parameter, value: exampleOf(parameter) });
+        }
+        return { ...operation, path, method: method.toUpperCase(), parameters: [...merged.values()] };
+      } catch (error) {
+        return { ...operation, path, method: method.toUpperCase(), parameters: [], error: error.message };
+      }
     });
   });
 }
 
 /** The address of an operation, filled with its example values. */
-export function exampleUrl(spec, operation) {
-  const query = new URLSearchParams();
-  let path = operation.path;
+ export function exampleUrl(spec, operation) {
+   const query = new URLSearchParams();
+   if (operation.error) throw new Error(operation.error);
+   let path = operation.path;
   for (const { name, in: place, required, value } of operation.parameters) {
     if (place === "path") {
       if (value === undefined) throw new Error(`No example for path parameter "${name}" in ${operation.method} ${operation.path}`);
@@ -83,5 +118,6 @@ export function exampleUrl(spec, operation) {
       query.set(name, String(value));
     }
   }
-  return `${baseUrl(spec)}${path}${query.size ? `?${query}` : ""}`;
+  const queryString = query.toString();
+  return `${baseUrl(spec)}${path}${queryString ? `?${queryString}` : ""}`;
 }
