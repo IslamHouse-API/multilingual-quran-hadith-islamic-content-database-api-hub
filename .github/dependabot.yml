@@ -8,3 +8,7 @@ updates:
     directory: /examples/typescript-sdk
     schedule:
       interval: weekly
+  - package-ecosystem: pub
+    directory: /examples/flutter-quran
+    schedule:
+      interval: weekly

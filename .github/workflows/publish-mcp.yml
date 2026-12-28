@@ -32,23 +32,24 @@ jobs:
             https://hadeethenc.com/*) ;;
             *) echo "Unexpected server URL: $url" >&2; exit 1 ;;
           esac
-          reply="$(curl --fail --silent --show-error --proto '=https' --max-time 30 --retry 2 \
+          reply="$(curl --fail --silent --show-error --proto '=https' --proto-redir '=https' --max-time 30 --retry 2 \
             -X POST \
             -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
             -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0"}}}' \
             -- "$url")"
-          if ! printf '%s\n' "$reply" | jq -e '.result.serverInfo' >/dev/null 2>&1; then
-            reply="$(printf '%s\n' "$reply" | sed -n 's/^data: //p' | head -n 1)"
+          if printf '%s\n' "$reply" | jq -e '.id == 1 and .result.serverInfo != null' >/dev/null 2>&1; then
+            echo "MCP initialize answered"
+          else
+            printf '%s\n' "$reply" | sed -n 's/^data: *//p' | jq -s -e 'map(select(.id == 1 and .result.serverInfo != null)) | length > 0'
           fi
-          printf '%s\n' "$reply" | jq -e '.result.serverInfo'
       - name: Download and verify mcp-publisher
         run: |
           set -euo pipefail
           umask 077
           archive=mcp-publisher_linux_amd64.tar.gz
           base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
-          curl --fail --location --silent --show-error --proto '=https' --max-time 60 --output "$archive" "$base_url/$archive"
-          curl --fail --location --silent --show-error --proto '=https' --max-time 60 --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 60 --max-filesize 20000000 --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' --connect-timeout 15 --max-time 60 --max-filesize 20000000 --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
           cosign verify-blob --bundle "$archive.sigstore.json" \
             --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"

@@ -22,13 +22,21 @@ jobs:
         with: { node-version: 24 }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with: { python-version: "3.13" }
+      - name: The Python examples compile
+        run: python -m py_compile examples/python-offline-quran/quran.py examples/python-telegram-bot/bot.py
+      - name: The Node examples parse
+        run: node --check examples/ai-mcp/check-quote.mjs && node --check skills/quran-hadith-api/scripts/source.mjs
       - name: The Postman collections match the API descriptions
-        run: node tools/build-postman.mjs && git diff --exit-code postman
+        run: |
+          node tools/build-postman.mjs
+          test -z "$(git status --porcelain -- postman)"
       - name: The TypeScript example has correct types
         working-directory: examples/typescript-sdk
         run: npm ci --ignore-scripts && npm run check
       - name: The offline example downloads, reads and searches
         working-directory: examples/python-offline-quran
+        timeout-minutes: 5
         run: python quran.py read english_saheeh 112 && python quran.py search english_saheeh patience > /dev/null
       - name: Every endpoint answers
+        timeout-minutes: 8
         run: node tools/check.mjs
