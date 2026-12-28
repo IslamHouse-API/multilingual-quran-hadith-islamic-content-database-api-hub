@@ -3,56 +3,121 @@
 // It talks to the hosted MCP server directly, so it also shows what an assistant does behind the scenes.
 // Node.js 18 or newer. Nothing to install and no key.
 const SERVER = "https://hadeethenc.com/mcp/";
-const [language = "en", ...rest] = process.argv.slice(2);
-const quote = rest.join(" ").trim();
-if (!quote) {
-  console.log('Write a language and a quote: node check-quote.mjs en "Religion is sincerity"');
-  process.exit(1);
-}
+const MAX_CHARS = 5_000_000;
+const LANGUAGE = /^[a-z]{2,3}$/i;
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 
-let id = 0;
-async function tool(name, args) {
-  const response = await fetch(SERVER, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name, arguments: args } }),
-  });
-  const { result, error } = await response.json();
-  if (error || result.isError) throw new Error(error?.message ?? result.content[0].text);
-  const text = result.content[0]?.text ?? "";
-  // "No matching hadeeths were found." comes as a plain sentence, the results as JSON.
-  return /^[[{]/.test(text) ? JSON.parse(text) : [];
-}
+const clean = (value) => String(value ?? "").replace(CONTROL, "");
 
-const words = (text) => text.toLocaleLowerCase(language).normalize("NFKD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [];
-/**
- * How much of the quote appears together in one place of the text: 1 means all of it. Long words count more than short
- * ones, and looking at one place at a time keeps a long hadith from matching only because it contains many common words.
- */
-function likeness(text) {
-  const asked = [...new Set(words(quote))];
-  const all = words(text);
-  const size = Math.ceil(asked.length * 1.6) + 2;
-  let best = 0;
-  for (let start = 0; start === 0 || start + size <= all.length; start++) {
-    const place = new Set(all.slice(start, start + size));
-    best = Math.max(best, asked.reduce((sum, word) => sum + (place.has(word) ? word.length : 0), 0));
+main().catch((error) => {
+  console.error(clean(error?.message ?? error));
+  process.exitCode = 1;
+});
+
+async function main() {
+  const [language = "en", ...rest] = process.argv.slice(2);
+  const quote = rest.join(" ").trim();
+  if (!quote) {
+    console.log('Write a language and a quote: node check-quote.mjs en "Religion is sincerity"');
+    process.exitCode = 1;
+    return;
   }
-  return best / asked.reduce((sum, word) => sum + word.length, 0);
-}
+  if (!LANGUAGE.test(language)) {
+    console.log('Write a language code such as en or ar: node check-quote.mjs en "Religion is sincerity"');
+    process.exitCode = 1;
+    return;
+  }
+  const characters = [...quote];
+  if (characters.length < 3) {
+    console.log("The quote must contain at least 3 characters.");
+    process.exitCode = 1;
+    return;
+  }
 
-const found = await tool("search_hadeeths", { language, phrase: Buffer.from(quote).subarray(0, 120).toString().replace(/\uFFFD$/, "") });
-const best = found.map((entry) => ({ ...entry, share: Math.max(likeness(entry.title), likeness(entry.hadith_text)) })).sort((a, b) => b.share - a.share)[0];
+  const lower = (text) => {
+    try { return text.toLocaleLowerCase(language); } catch { return text.toLowerCase(); }
+  };
+  const words = (text) => lower(String(text ?? "")).normalize("NFKD").replace(/\p{M}/gu, "").match(/[\p{L}\p{N}]+/gu) ?? [];
+  const quoteWords = words(quote);
+  if (quoteWords.length < 2) {
+    console.log("The quote is too short to verify reliably. Write at least two words.");
+    process.exitCode = 1;
+    return;
+  }
+  const asked = [...new Set(quoteWords)];
 
-if (!best || best.share < 0.6) {
-  // The site publishes a selection of hadiths, so "not found" is not a judgement on the hadith.
-  console.log("Not found in HadeethEnc.com. Do not present it as a verified hadith.");
-  console.log("This does not mean that it is weak or fabricated: the site publishes a selection.");
-  process.exitCode = 2;
-} else {
+  let id = 0;
+  async function tool(name, args) {
+    const response = await fetch(SERVER, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name, arguments: args } }),
+      signal: AbortSignal.timeout(30_000),
+    });
+    if (!response.ok) throw new Error(`The server answered ${response.status}`);
+    const text = await response.text();
+    if (text.length > MAX_CHARS) throw new Error("The answer is too large");
+    let answer;
+    try { answer = JSON.parse(text); } catch { throw new Error("The server did not answer with JSON"); }
+    if (answer.error || answer.result?.isError) {
+      throw new Error(clean(answer.error?.message ?? answer.result?.content?.[0]?.text ?? "The server reported an error"));
+    }
+    const content = answer.result?.content?.[0]?.text ?? "";
+    if (!content) return null;
+    try { return JSON.parse(content); } catch { return null; } // A plain sentence means that nothing was found.
+  }
+
+  function likeness(text) {
+    const all = words(text);
+    const total = asked.reduce((sum, word) => sum + word.length, 0);
+    if (!total) return 0;
+    const size = Math.ceil(asked.length * 1.6) + 2;
+    let best = 0;
+    for (let start = 0; start === 0 || start + size <= all.length; start++) {
+      const place = new Set(all.slice(start, start + size));
+      best = Math.max(best, asked.reduce((sum, word) => sum + (place.has(word) ? word.length : 0), 0));
+    }
+    return best / total;
+  }
+
+  function hasInOrder(sequence, haystack) {
+    if (sequence.length > haystack.length) return false;
+    outer: for (let start = 0; start + sequence.length <= haystack.length; start++) {
+      for (let offset = 0; offset < sequence.length; offset++) {
+        if (haystack[start + offset] !== sequence[offset]) continue outer;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  function score(entry) {
+    const title = String(entry?.title ?? "");
+    const text = String(entry?.hadith_text ?? "");
+    let share = Math.max(likeness(title), likeness(text));
+    // A reordered bag of words is at most "similar", never "found".
+    if (share > 0.9 && !hasInOrder(quoteWords, words(text)) && !hasInOrder(quoteWords, words(title))) share = 0.85;
+    return { ...entry, share };
+  }
+
+  const phrase = characters.slice(0, 120).join("");
+  const found = await tool("search_hadeeths", { language, phrase });
+  const entries = Array.isArray(found) ? found : Array.isArray(found?.data) ? found.data : [];
+  const best = entries.map(score).sort((a, b) => b.share - a.share)[0];
+
+  if (!best || best.share < 0.6) {
+    // The site publishes a selection of hadiths, so "not found" is not a judgement on the hadith.
+    console.log("Not found in HadeethEnc.com. Do not present it as a verified hadith.");
+    console.log("This does not mean that it is weak or fabricated: the site publishes a selection.");
+    process.exitCode = 2;
+    return;
+  }
   const hadith = await tool("get_hadeeth_by_id", { language, id: String(best.id) });
+  if (!hadith || typeof hadith !== "object" || typeof hadith.hadeeth !== "string") {
+    throw new Error("The server did not return the text of the hadith.");
+  }
   console.log(best.share > 0.9 ? "Found. The published text:\n" : "A similar hadith was found. Use the published wording, not the quote:\n");
-  console.log(hadith.hadeeth);
-  console.log(`\n${[hadith.grade, hadith.attribution].filter(Boolean).join(", ")}`);
-  console.log(`https://hadeethenc.com/${language}/browse/hadith/${best.id}`);
+  console.log(clean(hadith.hadeeth));
+  console.log(`\n${clean([hadith.grade, hadith.attribution].filter(Boolean).join(", "))}`);
+  console.log(`https://hadeethenc.com/${encodeURIComponent(language)}/browse/hadith/${encodeURIComponent(best.id)}`);
 }
