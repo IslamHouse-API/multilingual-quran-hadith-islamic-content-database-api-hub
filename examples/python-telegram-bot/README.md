@@ -31,5 +31,6 @@ Answers with a verse, a hadith or a search result, in the language of the person
 - "Nothing found" never becomes "this hadith is weak": the site publishes a selection, and the bot says that.
 - The token stays out of the code. If you publish your bot on GitHub, never commit it.
 - If the internet drops, the bot waits and continues.
+- Each chat gets at most one answer per second, and a message that fails to send is retried after the pause instead of being dropped.
 
 The same file works for other apps: only `main()` knows about Telegram.
