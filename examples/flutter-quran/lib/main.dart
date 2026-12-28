@@ -127,7 +127,9 @@ class _HomePageState extends State<HomePage> {
         return Scaffold(
           appBar: AppBar(title: const Text('Quran')),
           body: Waiting(
-            error: snapshot.error,
+            error: snapshot.connectionState == ConnectionState.waiting
+                ? null
+                : snapshot.error,
             retry: () => setState(() => _data = _load()),
           ),
         );
@@ -210,9 +212,12 @@ class _SurahPageState extends State<SurahPage> {
       future: _verses,
       builder: (context, snapshot) {
         final verses = snapshot.data;
-        if (verses == null) {
+        if (snapshot.connectionState == ConnectionState.waiting ||
+            verses == null) {
           return Waiting(
-            error: snapshot.error,
+            error: snapshot.connectionState == ConnectionState.waiting
+                ? null
+                : snapshot.error,
             retry: () => setState(() => _verses = _load()),
           );
         }

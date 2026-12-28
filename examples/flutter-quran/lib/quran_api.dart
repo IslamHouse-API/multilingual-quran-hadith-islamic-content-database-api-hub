@@ -105,7 +105,9 @@ class QuranApi {
   static bool _validNames(dynamic body) {
     if (body is! Map) return false;
     for (var number = 1; number <= 114; number++) {
-      if (body['$number'] is! String) return false;
+      if (body['$number'] is! String || (body['$number'] as String).isEmpty) {
+        return false;
+      }
     }
     return true;
   }
@@ -129,7 +131,10 @@ class QuranApi {
   }
 
   File _cacheFile(String name) {
-    if (!_cacheNamePattern.hasMatch(name)) {
+    if (!_cacheNamePattern.hasMatch(name) ||
+        name == '.' ||
+        name == '..' ||
+        name.startsWith('.')) {
       throw FormatException('Unexpected cache name: $name');
     }
     return File('${folder.path}/$name.json');
@@ -223,14 +228,18 @@ class QuranApi {
           .send(request)
           .timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) {
-        await response.stream.drain<void>();
+        await response.stream
+            .timeout(const Duration(seconds: 20))
+            .drain<void>();
         throw http.ClientException(
           'QuranEnc.com answered ${response.statusCode}',
         );
       }
       if (response.contentLength != null &&
           response.contentLength! > maxAnswerBytes) {
-        await response.stream.drain<void>();
+        await response.stream
+            .timeout(const Duration(seconds: 20))
+            .drain<void>();
         throw const FormatException('The answer is too large.');
       }
       final bytes = <int>[];
