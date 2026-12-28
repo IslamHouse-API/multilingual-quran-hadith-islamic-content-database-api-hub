@@ -15,7 +15,7 @@ Authentic, Narrated by Muslim
 https://hadeethenc.com/en/browse/hadith/66516
 ```
 
-The exit code is `0` when it is found and `2` when it is not, so you can use it in tests of your own assistant.
+The exit code is `0` when it is found, `2` when it is not, and `1` for a malformed question or a server error, so you can use it in tests of your own assistant.
 
 ## Give your assistant the same server
 

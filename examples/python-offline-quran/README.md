@@ -11,7 +11,7 @@ python quran.py update
 
 ## Use the same database in your app
 
-Each translation is a ready SQLite file. Put it in your Android, iOS, Flutter or desktop app as it is:
+Each translation is a ZIP archive that contains a ready SQLite file. Unzip it, then put the `.sqlite` file in your Android, iOS, Flutter or desktop app as it is:
 
 ```sql
 SELECT translation, footnotes FROM translations WHERE sura = 2 AND aya = 255;
@@ -24,7 +24,7 @@ SELECT translation, footnotes FROM translations WHERE sura = 2 AND aya = 255;
 | `translation` | The text of the translation. In the databases it begins with the verse number, such as `(255)`; the API gives it without the number |
 | `footnotes` | The translator's notes. `[1]` in the text points to `[1]` here |
 
-The address of the file is `database_url` in [`/translations/list`](https://quranenc.com/api/v1/translations/list). The Arabic text and its font are in the [official package](https://quranenc.com/downloads/assets/Hafs_20.zip).
+The address of the ZIP archive is `database_url` in [`/translations/list`](https://quranenc.com/api/v1/translations/list). The Arabic text and its font are in the [official package](https://quranenc.com/downloads/assets/Hafs_20.zip).
 
 ## Keep it up to date
 
@@ -36,4 +36,4 @@ Translations are corrected all the time. The example does what every app should 
 
 ## "403 Forbidden"?
 
-The server refuses the default name of Python's `urllib`. Send your own `User-Agent`, as `fetch()` does here, or use the `requests` package. With pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})`.
+The server refuses the default name of Python's `urllib`. Send your own `User-Agent`, as `quran.py` does here, or use the `requests` package. With pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})`.

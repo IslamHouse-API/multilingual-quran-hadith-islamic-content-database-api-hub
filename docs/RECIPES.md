@@ -63,7 +63,7 @@ A hadith comes with its `grade`, `attribution` (who narrated it), `explanation` 
 
 ### Hadiths of a topic
 
-1. The main topics: <https://hadeethenc.com/api/v1/categories/roots?language=en>. All topics: `/categories/list`.
+1. The main topics: <https://hadeethenc.com/api/v1/categories/roots?language=en>. All topics: <https://hadeethenc.com/api/v1/categories/list?language=en>.
 2. The hadiths of a topic: <https://hadeethenc.com/api/v1/hadeeths/list?language=en&category_id=5&page=1&per_page=20>. The number of pages is in `meta.last_page`.
 
 ### Search
@@ -108,11 +108,13 @@ Each item has `attachments` with `url`, `extension_type` (PDF, DOCX, EPUB, MP3, 
 
 Do not collect the content request by request. Ready databases exist:
 
-| Content | SQLite file | Other formats |
+| Content | Ready file | Other formats |
 |---|---|---|
-| A Quran translation | `database_url` in [the list](https://quranenc.com/api/v1/translations/list) | CSV, XML and Excel in the same list; PDF and EPUB for some |
-| All hadiths of a language | `https://hadeethenc.com/en/browse/download/en/sqlite` (change the second `en`) | [CSV, Excel and PDF](https://hadeethenc.com/en/home#downloads) |
+| A Quran translation | ZIP with a SQLite database, from `database_url` in [the list](https://quranenc.com/api/v1/translations/list) | CSV, XML and Excel in the same list; PDF and EPUB for some |
+| All hadiths of a language | ZIP with a SQLite database: `https://hadeethenc.com/en/browse/download/en/sqlite` (change the second `en`) | [CSV, Excel and PDF](https://hadeethenc.com/en/home#downloads) |
 | The Arabic text of the Quran with its font | | [CSV and font package](https://quranenc.com/downloads/assets/Hafs_20.zip) |
+
+Both ready files are ZIP archives: unzip the `.sqlite` file inside before opening it.
 
 ```sql
 -- Quran translation
@@ -142,7 +144,7 @@ For the text you ask for online, save the answers for a day. Your app becomes fa
 
 | What you see | Reason and solution |
 |---|---|
-| `403 Forbidden` in Python | The servers refuse the default name of `urllib`. Send your own `User-Agent`, or use `requests` or the [official package](https://pypi.org/project/islamic-content-sdk/). In pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})` |
+| `403 Forbidden` in Python | The servers refuse the default name of `urllib`. Send your own `User-Agent`, or use `requests` or the [community package](https://pypi.org/project/islamic-content-sdk/) (not reviewed by IslamHouse.com). In pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})` |
 | Empty boxes in the Arabic text | The font has no Quranic signs. Use the [official font](#show-the-arabic-text-correctly) |
 | Strange characters in Flutter | Read the answer as UTF-8: `jsonDecode(utf8.decode(response.bodyBytes))` |
 | A comparison with a number is always false | QuranEnc and HadeethEnc send numbers as text: `"255"`, not `255` |

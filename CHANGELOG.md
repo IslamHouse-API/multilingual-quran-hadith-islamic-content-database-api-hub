@@ -22,7 +22,7 @@ Nothing in the APIs changed, so existing apps keep working as they are.
 
 ## Earlier in 2026
 
-- **December:** `islamic-content-mcp-server` 1.1.12 on npm, for connecting AI assistants.
-- **September:** `islamic-content-sdk` 1.0.7 for [JavaScript](https://www.npmjs.com/package/islamic-content-sdk) and [Python](https://pypi.org/project/islamic-content-sdk/).
+- **December:** `islamic-content-mcp-server` 1.1.12 on npm, for connecting AI assistants (community package from an independent maintainer).
+- **September:** `islamic-content-sdk` 1.0.7 for [JavaScript](https://www.npmjs.com/package/islamic-content-sdk) and [Python](https://pypi.org/project/islamic-content-sdk/) (community package from an independent maintainer).
 - **June:** first releases of the two packages.
 - **January:** this repository opened with the usage policy and the list of approved languages.

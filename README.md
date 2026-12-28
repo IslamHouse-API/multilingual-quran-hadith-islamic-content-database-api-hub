@@ -47,9 +47,9 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/en/en/1/10/json
 |---|---|
 | Start from a project that works | [Starter projects](examples/README.md): a web page, a Flutter app, a Telegram bot and more |
 | Find a short answer | [Recipes](docs/RECIPES.md): footnotes, audio, search, work without internet, solving errors |
-| Install a package | `npm install islamic-content-sdk` or `pip install islamic-content-sdk` |
+| Install a package | `npm install islamic-content-sdk@1.0.7` or `pip install islamic-content-sdk==1.0.7` (community packages, not reviewed by IslamHouse.com) |
 | Build an AI assistant | [AI guide](docs/AI.md): ready MCP servers and instructions for the assistant |
-| Teach my coding agent these APIs | `npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` ([other ways](docs/AI.md#teach-your-coding-agent)) |
+| Teach my coding agent these APIs | `npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` (needs Node.js 22.20 or newer; [other ways](docs/AI.md#teach-your-coding-agent)) |
 | Name the source correctly | [Wording and badges](docs/ATTRIBUTION.md) |
 | See what others built, or show my project | [Showcase](SHOWCASE.md) |
 | Ask, or report a mistake | [Discussions](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions) · [How to help](CONTRIBUTING.md) · [What is new](CHANGELOG.md) |
@@ -98,6 +98,7 @@ We want trusted Islamic knowledge to reach as many people as possible. You may d
 4. **Update your copy:** when a newer version is released by the source.
 5. **Send corrections to us:** if you find a scholarly or linguistic issue, send it to the relevant platform so we can correct the official version.
 6. **Respect the nature of the content:** do not place inappropriate advertisements or materials next to Quran or Hadith content.
+7. **Keep it free for readers:** you may include the content in a paid app or website only if readers can still access it free of charge, not behind a paywall or subscription.
 
 ---
 
@@ -245,7 +246,7 @@ The project uses a unified directory of **147 approved languages**. Actual conte
 | 50 | Malagasy | `mg` | ISO 639-1 | الملغاشية | Malagasy |
 | 51 | Македонски | `mk` | ISO 639-1 | المقدونية | Macedonian |
 | 52 | മലയാളം | `ml` | ISO 639-1 | المليالم | Malayalam |
-| 53 | Монгол | `mn` | ISO 639-1 | المنغولية | Mangolian |
+| 53 | Монгол | `mn` | ISO 639-1 | المنغولية | Mongolian |
 | 54 | मराठी | `mr` | ISO 639-1 | الماراثية | Marathi |
 | 55 | Melayu | `ms` | ISO 639-1 | الملايوية | Malay |
 | 56 | မြန်မာ | `my` | ISO 639-1 | البورمية | Burmese |
@@ -347,7 +348,7 @@ The project uses a unified directory of **147 approved languages**. Actual conte
 
 ## 📝 License
 
-The **MIT License** applies to the repository code, original technical documentation, and code examples.
+The **MIT License** applies to the repository code, original technical documentation, and code examples. See [NOTICE.md](NOTICE.md) for the third-party content and fonts that it does not cover.
 
 Islamic content is governed by the usage policy described in this README.
 
