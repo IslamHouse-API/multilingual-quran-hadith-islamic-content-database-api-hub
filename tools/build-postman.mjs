@@ -7,20 +7,29 @@ const out = new URL("../postman/", import.meta.url);
 mkdirSync(out, { recursive: true });
 
 /**
- * The body of a POST request with its required fields. The values are left as descriptions in angle brackets, because these
- * requests reach real reviewers: nobody should be able to send them an example by pressing one button.
+ * The body of a POST request with its required fields. String values are left as descriptions in angle brackets, because
+ * these requests reach real reviewers: nobody should be able to send them an example by pressing one button.
  */
+const placeholder = (spec, name, schema) => {
+  const resolved = resolve(spec, schema);
+  if (resolved?.type === "integer" || resolved?.type === "number") return 0;
+  if (resolved?.type === "boolean") return false;
+  return `<${resolved?.description ?? name}>`;
+};
 const sampleBody = (spec, operation) => {
   const schema = resolve(spec, resolve(spec, operation.requestBody)?.content?.["application/json"]?.schema);
-  return Object.fromEntries((schema?.required ?? []).map((name) => [name, `<${resolve(spec, schema.properties?.[name])?.description ?? name}>`]));
+  return Object.fromEntries((schema?.required ?? []).map((name) => [name, placeholder(spec, name, schema.properties?.[name])]));
 };
 
 for (const id of services) {
   const spec = readSpec(id);
   const request = (operation) => {
     const query = operation.parameters.filter((parameter) => parameter.in === "query");
-    const path = operation.path.replace(/\{(\w+)\}/g, ":$1");
-    const search = query.filter(({ required }) => required).map(({ name, value }) => `${name}=${value}`).join("&");
+    const path = operation.path.replace(/\{([^}]+)\}/g, ":$1");
+    const search = query
+      .filter(({ required, value }) => required && value !== undefined)
+      .map(({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`)
+      .join("&");
     return {
       name: operation.summary,
       request: {
@@ -32,7 +41,7 @@ for (const id of services) {
           host: ["{{baseUrl}}"],
           path: path.split("/").filter(Boolean),
           ...(query.length ? { query: query.map(({ name, value, required, description }) => ({ key: name, value: String(value ?? ""), description, ...(required ? {} : { disabled: true }) })) } : {}),
-          variable: operation.parameters.filter((parameter) => parameter.in === "path").map(({ name, value, description }) => ({ key: name, value: String(value), description })),
+          variable: operation.parameters.filter((parameter) => parameter.in === "path").map(({ name, value, description }) => ({ key: name, value: String(value ?? ""), description })),
         },
         description: operation.description,
       },

@@ -204,7 +204,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/hadeeths/multiple?ids=2962,4560",
+              "raw": "{{baseUrl}}/hadeeths/multiple?ids=2962%2C4560",
               "host": [
                 "{{baseUrl}}"
               ],
