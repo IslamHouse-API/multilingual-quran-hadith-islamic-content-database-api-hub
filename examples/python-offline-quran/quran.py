@@ -69,12 +69,12 @@ class QuranRedirect(urllib.request.HTTPRedirectHandler):
 
 
 def unzip(content, suffix):
-    archive = zipfile.ZipFile(io.BytesIO(content))
-    matches = [info for info in archive.infolist() if info.filename.endswith(suffix)]
-    if not matches:
-        raise ValueError(f"The archive has no {suffix} file")
-    with archive.open(matches[0]) as member:
-        data = member.read(MAX_UNZIPPED + 1)
+    with zipfile.ZipFile(io.BytesIO(content)) as archive:
+        matches = [info for info in archive.infolist() if info.filename.endswith(suffix)]
+        if not matches:
+            raise ValueError(f"The archive has no {suffix} file")
+        with archive.open(matches[0]) as member:
+            data = member.read(MAX_UNZIPPED + 1)
     if len(data) > MAX_UNZIPPED:
         raise ValueError("The file in the archive is too large")
     return data
@@ -84,7 +84,10 @@ def translations(language=""):
     if language and not LANGUAGE.fullmatch(language):
         raise ValueError(f"Unexpected language code: {language}")
     address = f"{API}/translations/list/{language}" if language else f"{API}/translations/list"
-    return json.loads(fetch(address))["translations"]
+    answer = json.loads(fetch(address))
+    if not isinstance(answer, dict) or not isinstance(answer.get("translations"), list):
+        raise ValueError("QuranEnc.com did not return a translation list.")
+    return answer["translations"]
 
 
 def write_atomic(path, content):
@@ -120,7 +123,7 @@ def download(key):
     """Saves a translation with its version. A broken download never replaces a good copy."""
     if not KEY.fullmatch(key):
         raise ValueError(f'"{key}" is not a translation key.')
-    entry = next((entry for entry in translations() if entry.get("key") == key), None)
+    entry = next((entry for entry in translations() if isinstance(entry, dict) and entry.get("key") == key), None)
     if not entry:
         sys.exit(f'There is no translation called "{key}". Try: python quran.py list en')
     check_data_folder()
@@ -139,12 +142,14 @@ def download(key):
             database.close()
         if count != VERSES or distinct != VERSES or first_sura != 1 or last_sura != 114 or first_aya != 1:
             raise ValueError(f"The download is not complete ({count} of {VERSES} verses).")
+        details = {name: entry[name] for name in ("title", "version", "direction", "language_iso_code")}
+        if any(not isinstance(value, str) or not value for value in details.values()):
+            raise ValueError("The translation metadata is incomplete.")
         os.replace(fresh, check_local(f"{key}.sqlite"))
         fresh = None
-        details = {name: entry[name] for name in ("title", "version", "direction", "language_iso_code")}
         write_json(DATA / f"{key}.json", details)
         print(f'Saved {clean(details["title"])}, version {clean(details["version"])}.\n')
-    except (ValueError, KeyError, sqlite3.Error, zipfile.BadZipFile) as error:
+    except (ValueError, KeyError, OSError, sqlite3.Error, zipfile.BadZipFile, zipfile.LargeZipFile, RuntimeError, NotImplementedError) as error:
         if fresh is not None:
             fresh.unlink(missing_ok=True)
         sys.exit(f"The download is not valid: {clean(error)}. Please try again.")
@@ -162,7 +167,16 @@ def open_translation(key):
     csv_file = check_local("arabic.csv")
     if not csv_file.exists():
         write_atomic(csv_file, unzip(fetch(ARABIC), ".csv"))
-    details = json.loads(check_local(f"{key}.json").read_text(encoding="utf-8"))
+    details_file = check_local(f"{key}.json")
+    try:
+        details = json.loads(details_file.read_text(encoding="utf-8"))
+        if not isinstance(details, dict) or any(not isinstance(details.get(field), str) or not details.get(field) for field in ("title", "version")):
+            raise ValueError("The translation metadata is incomplete.")
+    except (OSError, ValueError, TypeError, KeyError):
+        if details_file.exists():
+            details_file.unlink()
+        download(key)
+        details = json.loads(check_local(f"{key}.json").read_text(encoding="utf-8"))
     return sqlite3.connect(sqlite_file), details
 
 
@@ -170,10 +184,12 @@ def database_ok(path):
     try:
         database = sqlite3.connect(path)
         try:
-            database.execute("SELECT 1 FROM translations LIMIT 1").fetchone()
+            count, distinct, first_sura, last_sura, first_aya = database.execute(
+                "SELECT count(*), count(DISTINCT sura || ':' || aya), min(sura), max(sura), min(aya) FROM translations"
+            ).fetchone()
         finally:
             database.close()
-        return True
+        return count == VERSES and distinct == VERSES and first_sura == 1 and last_sura == 114 and first_aya == 1
     except sqlite3.DatabaseError:
         return False
 
@@ -190,7 +206,7 @@ def arabic():
     path = check_local("arabic.csv")
     try:
         return parse_arabic(path)
-    except (OSError, ValueError, KeyError, csv.Error):
+    except (OSError, ValueError, TypeError, KeyError, csv.Error):
         if path.exists():
             path.unlink()
         write_atomic(path, unzip(fetch(ARABIC), ".csv"))
@@ -266,7 +282,8 @@ def update():
 
 
 def main():
-    sys.stdout.reconfigure(encoding="utf-8")  # Windows terminals need this for Arabic and other scripts.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows terminals need this for Arabic and other scripts.
     command, *values = sys.argv[1:] or ["help"]
     try:
         if command == "list" and len(values) == 1:
@@ -281,8 +298,8 @@ def main():
         else:
             print(__doc__)
     except (urllib.error.URLError, TimeoutError) as error:
-        sys.exit(f"QuranEnc.com could not be reached: {clean(error.reason)}")
-    except (ValueError, KeyError, OSError, sqlite3.Error, csv.Error, zipfile.BadZipFile) as error:
+        sys.exit(f"QuranEnc.com could not be reached: {clean(getattr(error, 'reason', error))}")
+    except (ValueError, TypeError, KeyError, OSError, sqlite3.Error, csv.Error, zipfile.BadZipFile, zipfile.LargeZipFile, NotImplementedError) as error:
         sys.exit(f"{clean(error)}")
 
 

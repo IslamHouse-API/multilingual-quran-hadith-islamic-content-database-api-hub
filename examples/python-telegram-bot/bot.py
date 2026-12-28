@@ -48,7 +48,7 @@ def ask(url, body=None, timeout=60):
 
 def utf16_len(text):
     """Telegram measures message length in UTF-16 code units, not in characters."""
-    return len(text.encode("utf-16-le")) // 2
+    return sum(2 if ord(char) > 0xFFFF else 1 for char in text)
 
 
 def utf16_cut(text, room):
@@ -86,8 +86,10 @@ def verse(language, sura, aya):
         available = (ask(f"{QURAN}/translations/list/en") or {}).get("translations") or []
     if not available:
         return "There is no translation available right now."
-    chosen = available[0]
-    key = urllib.parse.quote(str(chosen["key"]))
+    chosen = available[0] if isinstance(available[0], dict) else None
+    if not chosen or not isinstance(chosen.get("key"), str):
+        return "There is no translation available right now."
+    key = urllib.parse.quote(chosen["key"])
     try:
         result = (ask(f"{QURAN}/translation/aya/{key}/{sura}/{aya}") or {}).get("result")
     except urllib.error.HTTPError as error:
@@ -96,28 +98,55 @@ def verse(language, sura, aya):
         raise
     if not isinstance(result, dict):
         return f"There is no verse {sura}:{aya}."
-    text = "\n\n".join(filter(None, [result.get("arabic_text"), result.get("translation"), result.get("footnotes")]))
+    text = "\n\n".join(value for value in (result.get("arabic_text"), result.get("translation"), result.get("footnotes")) if isinstance(value, str) and value)
+    if not text:
+        return f"There is no verse {sura}:{aya}."
     page = f'https://quranenc.com/en/browse/{key}/{sura}/{aya}'
-    return shorten(text, f'{sura}:{aya} · {chosen["title"]}, version {chosen["version"]}\n{page}')
+    title = chosen.get("title") if isinstance(chosen.get("title"), str) else ""
+    version = chosen.get("version") if isinstance(chosen.get("version"), str) else ""
+    return shorten(text, f"{sura}:{aya} · {title}, version {version}\n{page}")
 
 
 def hadith_text(language, number):
     query = urllib.parse.urlencode({"language": language, "id": number})
-    entry = ask(f"{HADITH}/hadeeths/one?{query}")
+    try:
+        entry = ask(f"{HADITH}/hadeeths/one?{query}")
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return f"There is no hadith number {number}."
+        raise
     if not isinstance(entry, dict) or not isinstance(entry.get("hadeeth"), str):
         return f"There is no hadith number {number}."
     page = f"https://hadeethenc.com/{urllib.parse.quote(language)}/browse/hadith/{urllib.parse.quote(str(number))}"
-    return shorten(entry["hadeeth"], " · ".join(filter(None, [entry.get("grade"), entry.get("attribution")])) + f"\n{page}")
+    credit = " · ".join(value for value in (entry.get("grade"), entry.get("attribution")) if isinstance(value, str) and value)
+    return shorten(entry["hadeeth"], (f"{credit}\n" if credit else "") + page)
 
 
 def any_hadith(language):
     query = urllib.parse.urlencode({"language": language, "category_id": 5, "per_page": 1})
     listing = f"{HADITH}/hadeeths/list?{query}&page="
-    first = ask(listing + "1") or {}
-    total = int((first.get("meta") or {}).get("total_items") or 0)
+    try:
+        first = ask(listing + "1") or {}
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return "No hadith was found in this language."
+        raise
+    meta = first.get("meta") if isinstance(first, dict) and isinstance(first.get("meta"), dict) else {}
+    last_page = meta.get("last_page")
+    try:
+        total = int(last_page) if last_page is not None else int(meta.get("total_items") or 0)
+    except (TypeError, ValueError):
+        total = 0
     if total <= 0:
         return "No hadith was found in this language."
-    picked = ask(listing + str(random.randint(1, total))) or {}
+    try:
+        picked = ask(listing + str(random.randint(1, total))) or {}
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            return "No hadith was found in this language."
+        raise
+    if not isinstance(picked, dict):
+        return "No hadith was found in this language."
     data = picked.get("data") or []
     if not data or not isinstance(data[0], dict) or "id" not in data[0]:
         return "No hadith was found in this language."
@@ -168,7 +197,7 @@ def describe(error, token):
 
 def retry_after(error):
     try:
-        body = json.loads(error.read().decode("utf-8"))
+        body = json.loads(error.read(65_536).decode("utf-8"))
         value = float((body.get("parameters") or {}).get("retry_after", 5))
         return min(max(value, 1.0), 300.0)
     except (OSError, ValueError, TypeError, AttributeError):
@@ -210,6 +239,7 @@ def main():
             time.sleep(5)
             continue
         if not isinstance(updates, dict) or not isinstance(updates.get("result"), list):
+            time.sleep(5)
             continue
         for update in updates.get("result") or []:
             if not isinstance(update, dict) or not isinstance(update.get("update_id"), int):
@@ -225,6 +255,10 @@ def main():
                 offset = next_offset
                 continue
             now = time.monotonic()
+            if len(LAST_CHAT) > 1000:
+                for old_chat, stamp in list(LAST_CHAT.items()):
+                    if now - stamp >= COOLDOWN:
+                        del LAST_CHAT[old_chat]
             if now - LAST_CHAT.get(chat, 0.0) < COOLDOWN:
                 offset = next_offset
                 continue
