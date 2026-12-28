@@ -75,6 +75,11 @@ export const AR = {
   "label.panel": "لوحة التجربة",
   "label.source": "المصدر",
   "label.code": "لغة البرمجة",
+  "label.brand": "واجهات المحتوى الإسلامي",
+  "meta.title": "واجهات القرآن والحديث والمكتبة الإسلاميّة للمطورين",
+  "meta.description": "واجهات مجّانية لترجمات القرآن والأحاديث الصحيحة والكتب والصوتيات والمرئيات الإسلاميّة بأكثر من 130 لغة. جرّبها مباشرة وانسخ الكود وابدأ من مشروع جاهز.",
+  "meta.ogTitle": "واجهات القرآن والحديث والمكتبة الإسلاميّة للمطورين",
+  "meta.ogDescription": "مجّانية، بلا تسجيل، وبأكثر من 130 لغة. جرّب الواجهات الحيّة في متصفّحك وانسخ الكود.",
 };
 
 export const STARTERS = [
@@ -86,7 +91,7 @@ export const STARTERS = [
   {
     dir: "web-hadith-widget", stack: "HTML, JavaScript", demo: true,
     title: ["Hadith of the day", "حديث اليوم"],
-    text: ["Paste one line into any website or blog to show an authentic hadith each day.", "ألصق سطرًا واحدًا في أيّ موقع أو مدوّنة ليظهر حديث جديد كلّ يوم."],
+    text: ["Add the two-line snippet to any website or blog to show an authentic hadith each day.", "أضف المقطع المكوّن من سطرين إلى أيّ موقع أو مدوّنة ليظهر حديث جديد كلّ يوم."],
   },
   {
     dir: "flutter-quran", stack: "Flutter, Dart",

@@ -9,7 +9,7 @@ main, footer { width: min(48rem, 100% - 2rem); margin-inline: auto; }
 h1 { margin: 2.5rem 0 1rem; text-align: center; font: 400 2.2rem/1.6 "Uthmanic Hafs", serif; }
 ol { list-style: none; margin: 0; padding: 0; }
 li { padding: 1.5rem 0; border-bottom: 1px solid var(--line); scroll-margin-top: 6rem; }
-li:target { background: color-mix(in srgb, var(--blue) 8%, transparent); }
+li:target, li.current { background: rgba(11, 112, 181, 0.08); background: color-mix(in srgb, var(--blue) 8%, transparent); }
 p { margin: 0; white-space: pre-line; }
 .arabic { margin-bottom: .75rem; font: 400 1.9rem/2.1 "Uthmanic Hafs", "Amiri Quran", serif; }
 #basmala { text-align: center; }

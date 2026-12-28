@@ -25,8 +25,12 @@ const cacheSet = (key, value) => {
 class HadithOfTheDay extends HTMLElement {
   async connectedCallback() {
     this.hidden = true;
-    if (this._pending) return;
+    if (this._pending) {
+      this._reconnected = true;
+      return;
+    }
     const pending = (this._pending = this.today());
+    let failed = false;
     try {
       const hadith = await pending;
       if (!this.isConnected) return;
@@ -51,10 +55,16 @@ class HadithOfTheDay extends HTMLElement {
           make("figcaption", {}, ...credit.flatMap((part) => [part, " · "]), link)));
       this.hidden = false;
     } catch (error) {
+      failed = true;
       // A widget must never break the page around it: without an answer it stays hidden.
       console.warn("hadith-of-the-day:", error.message);
     } finally {
-      if (this._pending === pending) this._pending = null;
+      if (this._pending === pending) {
+        this._pending = null;
+        const retry = failed && this._reconnected && this.isConnected;
+        this._reconnected = false;
+        if (retry) this.connectedCallback();
+      }
     }
   }
 
@@ -72,13 +82,18 @@ class HadithOfTheDay extends HTMLElement {
     // One visitor asks the API once a day.
     const key = `hadith-of-the-day/${this.language}/${topic}`;
     const saved = cacheGet(key);
-    if (saved?.day === day && typeof saved.hadith?.hadeeth === "string" && saved.hadith.id != null) return saved.hadith;
+    const cached = saved?.hadith;
+    if (saved?.day === day && cached && typeof cached.hadeeth === "string" && cached.id != null
+      && (cached.grade == null || typeof cached.grade === "string")
+      && (cached.attribution == null || typeof cached.attribution === "string")) return cached;
 
     const language = encodeURIComponent(this.language);
     const list = (page) => ask(`/hadeeths/list?language=${language}&category_id=${topic}&per_page=1&page=${page}`);
-    const total = Number((await list(1))?.meta?.total_items) || 0;
+    const firstPage = await list(1);
+    const total = Number(firstPage?.meta?.total_items) || 0;
     if (total <= 0) throw new Error("no hadiths for this language");
-    const listing = await list((day % total) + 1);
+    const page = (day % total) + 1;
+    const listing = page === 1 ? firstPage : await list(page);
     const first = listing?.data?.[0];
     if (!first?.id) throw new Error("no hadith in the answer");
     const entry = await ask(`/hadeeths/one?language=${language}&id=${encodeURIComponent(first.id)}`);
@@ -116,7 +131,9 @@ async function readText(response) {
 async function ask(path) {
   const response = await fetch(API + path, { signal: AbortSignal.timeout(30_000) });
   if (!response.ok) throw new Error(`the API answered ${response.status}`);
-  return JSON.parse(await readText(response));
+  const body = JSON.parse(await readText(response));
+  if (body && typeof body === "object" && body.error) throw new Error(String(body.error));
+  return body;
 }
 
 customElements.define("hadith-of-the-day", HadithOfTheDay);

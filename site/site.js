@@ -12,7 +12,7 @@ const MAX_BYTES = 5_000_000;
 
 const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(location.search);
-const preferred = navigator.languages.map((tag) => tag.split("-")[0].toLowerCase());
+const preferred = (Array.isArray(navigator.languages) ? navigator.languages : [navigator.language || "en"]).map((tag) => tag.split("-")[0].toLowerCase());
 const storedUi = localStorageGet("ui");
 const chosenUi = params.get("ui") ?? storedUi;
 let ui = chosenUi === "ar" || chosenUi === "en" ? chosenUi : (preferred[0] === "ar" ? "ar" : "en");
@@ -57,6 +57,7 @@ function get(url) {
     const answer = request(url);
     answers.set(url, answer);
     answer.catch(() => answers.delete(url));
+    if (answers.size > 50) answers.delete(answers.keys().next().value);
   }
   return answers.get(url);
 }
@@ -87,13 +88,17 @@ async function readText(response) {
 async function request(url) {
   const start = performance.now();
   const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-  const text = await readText(response);
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const text = await readText(response);
   const body = JSON.parse(text);
-  if (body.error) throw new Error(body.error);
+  if (body && typeof body === "object" && body.error) throw new Error(String(body.error));
   return { body, ms: Math.round(performance.now() - start), bytes: new Blob([text]).size };
 }
-const translations = async () => (await get(`${QURAN}/translations/list`)).body.translations;
+const translations = async () => {
+  const body = (await get(`${QURAN}/translations/list`)).body;
+  if (!body || !Array.isArray(body.translations)) throw new Error("There is no data here.");
+  return body.translations;
+};
 
 const nativeName = (code) => {
   try {
@@ -170,6 +175,7 @@ const sources = {
     const url = `${HADITH}/hadeeths/one?language=${encodeURIComponent(own.lang)}&id=${encodeURIComponent(first.id)}`;
     const answer = await get(url);
     const hadith = answer.body;
+    if (!hadith || typeof hadith.hadeeth !== "string" || hadith.id == null) throw new Error("There is no data here.");
     return {
       url, answer,
       hint: word("hadithHint").replace("{m}", languages.length),
@@ -179,7 +185,7 @@ const sources = {
         stepper(word("hadith"), own.number, total, (value) => { own.number = value; }),
       ],
       view: [
-        h("p", { className: "reading reading--clamp", lang: own.lang, dir: direction(own.lang) }, hadith.hadeeth),
+        h("p", { className: "reading", lang: own.lang, dir: direction(own.lang) }, hadith.hadeeth),
         hadith.explanation ? more(word("explanation"), hadith.explanation, own.lang, direction(own.lang)) : null,
         credit("HadeethEnc.com", `https://hadeethenc.com/${encodeURIComponent(own.lang)}/browse/hadith/${encodeURIComponent(hadith.id)}`, hadith.grade, hadith.attribution),
       ],
@@ -198,7 +204,8 @@ const sources = {
     if (!types.length) throw new Error("There is no data here.");
     const type = types.find((block) => block.block_name === own.type) ?? types[0];
     own.type = type.block_name;
-    const pages = Math.max(1, Math.ceil(type.items_count / 4));
+    const count = Number(type.items_count);
+    const pages = Math.max(1, Math.ceil((Number.isFinite(count) ? count : 0) / 4));
     own.page = Math.min(own.page, pages);
     const url = `${LIBRARY}/main/${encodeURIComponent(own.type)}/${encodeURIComponent(own.lang)}/${encodeURIComponent(own.lang)}/${own.page}/4/json`;
     const answer = await get(url);
@@ -213,7 +220,7 @@ const sources = {
       ],
       view: [
         h("ul", { className: "shelf", lang: own.lang, dir: direction(own.lang) }, items.map((item) => {
-          const people = [...new Set((item.prepared_by ?? []).map((person) => person.title).filter(Boolean))].slice(0, 2).join(" · ");
+          const people = [...new Set((Array.isArray(item.prepared_by) ? item.prepared_by : []).map((person) => person?.title).filter(Boolean))].slice(0, 2).join(" · ");
           const file = item.attachments?.[0];
           const href = file ? safeHref(file.url) : null;
           const label = file ? `${file.extension_type}${/^0 /.test(file.size ?? "0 ") ? "" : ` ${file.size}`}` : "";
@@ -234,20 +241,21 @@ const credit = (name, href, ...parts) =>
 const more = (label, text, lang, dir) => h("details", {}, h("summary", {}, label), h("p", { lang, dir }, text));
 
 function select(label, options, value, change) {
-  const field = h("select", { onchange: () => { change(field.value); run(); } }, options.map(([key, name]) => h("option", { value: key, selected: key === value }, name)));
+  const field = h("select", { onchange: () => { change(field.value); run(); } }, options.map(([key, name]) => h("option", { value: key, selected: key === value, dir: "auto" }, name)));
   return h("label", {}, label, field);
 }
 
 function stepper(label, value, max, change) {
-  const go = (next) => { change(Math.min(max, Math.max(1, next || 1))); run(); };
+  const clamp = (next) => Math.min(max, Math.max(1, Math.trunc(Number(next)) || 1));
+  const go = (next) => { change(clamp(next)); run(); };
   // The label names the number field, not the first button beside it.
-  const input = h("input", { type: "number", id: "number", min: 1, max, value, inputMode: "numeric", onchange: () => go(Number(input.value)) });
+  const input = h("input", { type: "number", id: "number", min: 1, max, value, inputMode: "numeric", onchange: () => go(input.value) });
   return h("div", { className: "field" },
     h("label", { htmlFor: "number" }, `${label} (1–${max.toLocaleString("en")})`),
     h("div", { className: "stepper", dir: "ltr" },
-      h("button", { type: "button", disabled: value <= 1, ariaLabel: word("previous"), onclick: () => go(value - 1) }, "‹"),
+      h("button", { type: "button", disabled: value <= 1, "aria-label": word("previous"), onclick: () => go(Number(input.value) - 1) }, "‹"),
       input,
-      h("button", { type: "button", disabled: value >= max, ariaLabel: word("next"), onclick: () => go(value + 1) }, "›")));
+      h("button", { type: "button", disabled: value >= max, "aria-label": word("next"), onclick: () => go(Number(input.value) + 1) }, "›")));
 }
 
 // ---------------------------------------------------------------- the code to copy
@@ -318,7 +326,9 @@ async function run() {
     const controls = "select, input, button";
     const focused = [...$("[data-fields]").querySelectorAll(controls)].indexOf(document.activeElement);
     $("[data-fields]").replaceChildren(...result.fields);
-    if (focused >= 0) $("[data-fields]").querySelectorAll(controls)[focused]?.focus({ preventScroll: true });
+    const replacement = focused >= 0 ? $("[data-fields]").querySelectorAll(controls)[focused] : null;
+    if (replacement && !replacement.disabled) replacement.focus({ preventScroll: true });
+    else if (replacement?.disabled) $("#number")?.focus({ preventScroll: true });
     $("[data-hint]").textContent = result.hint;
     $("[data-url]").textContent = result.url;
     $("[data-meta]").textContent = `${result.answer.ms} ms · ${(result.answer.bytes / 1024).toFixed(1)} KB`;
@@ -327,6 +337,11 @@ async function run() {
     showCode();
   } catch (error) {
     if (mine !== turn) return;
+    shown = null;
+    $("[data-code]").textContent = "";
+    $("[data-url]").textContent = "";
+    $("[data-meta]").textContent = "";
+    $("[data-hint]").textContent = "";
     // "There is no Data" is an answer, not a broken connection.
     const empty = /no data/i.test(error.message);
     preview.replaceChildren(...[
@@ -358,7 +373,8 @@ function tabs(list, buttons, choose) {
     else {
       const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
       if (!step) return;
-      const direction = getComputedStyle(list).direction === "rtl" ? -1 : 1;
+      const horizontal = event.key === "ArrowRight" || event.key === "ArrowLeft";
+      const direction = horizontal && getComputedStyle(list).direction === "rtl" ? -1 : 1;
       nextAt = (at + step * direction + buttons.length) % buttons.length;
     }
     event.preventDefault();
@@ -427,7 +443,7 @@ async function showUpdates() {
     const date = new Intl.DateTimeFormat(ui === "ar" ? "ar-u-nu-latn-ca-gregory" : "en", { day: "numeric", month: "short", year: "numeric" });
     box.replaceChildren(...latest.map((entry) => h("li", {},
       h("b", {}, h("bdi", { lang: "en" }, entry.title)),
-      h("span", {}, `${entry.version} · ${date.format(entry.last_update * 1000)}`))));
+      h("span", { dir: "ltr" }, `${entry.version} · ${date.format(entry.last_update * 1000)}`))));
   } catch {
     box.replaceChildren(h("li", {}, h("span", {}, word("failed"))));
   }
@@ -451,9 +467,20 @@ $("[data-status-again]").onclick = showStatus;
 
 // ---------------------------------------------------------------- language and theme
 
+const META = {
+  title: document.title,
+  description: document.querySelector('meta[name="description"]')?.content ?? "",
+  ogTitle: document.querySelector('meta[property="og:title"]')?.content ?? "",
+  ogDescription: document.querySelector('meta[property="og:description"]')?.content ?? "",
+};
 function translate() {
   document.documentElement.lang = ui;
   document.documentElement.dir = ui === "ar" ? "rtl" : "ltr";
+  document.title = ui === "ar" ? AR["meta.title"] : META.title;
+  const setMeta = (selector, value) => { const node = document.querySelector(selector); if (node) node.content = value; };
+  setMeta('meta[name="description"]', ui === "ar" ? AR["meta.description"] : META.description);
+  setMeta('meta[property="og:title"]', ui === "ar" ? AR["meta.ogTitle"] : META.ogTitle);
+  setMeta('meta[property="og:description"]', ui === "ar" ? AR["meta.ogDescription"] : META.ogDescription);
   for (const node of document.querySelectorAll("[data-i18n]")) {
     node.dataset.en ??= node.textContent;
     node.textContent = ui === "ar" ? AR[node.dataset.i18n] : node.dataset.en;
@@ -462,7 +489,10 @@ function translate() {
     node.dataset.en ??= node.getAttribute("aria-label") ?? "";
     node.setAttribute("aria-label", ui === "ar" ? AR[node.dataset.i18nLabel] : node.dataset.en);
   }
-  for (const image of document.querySelectorAll("[data-badge]")) image.src = `assets/badges/${image.dataset.badge}${ui === "ar" ? "-ar" : ""}.svg`;
+  for (const image of document.querySelectorAll("[data-badge]")) {
+    image.src = `assets/badges/${image.dataset.badge}${ui === "ar" ? "-ar" : ""}.svg`;
+    image.alt = (ui === "ar" ? image.dataset.altAr : image.dataset.altEn) ?? image.alt;
+  }
   const toggle = $("[data-lang-toggle]");
   toggle.textContent = ui === "ar" ? "English" : "العربية";
   toggle.lang = ui === "ar" ? "en" : "ar";
@@ -480,6 +510,8 @@ const currentTheme = () => document.documentElement.dataset.theme || (matchMedia
 function syncThemeButton() {
   $("[data-theme-toggle]").setAttribute("aria-pressed", String(currentTheme() === "dark"));
 }
+const themeQuery = matchMedia("(prefers-color-scheme: dark)");
+if (themeQuery.addEventListener) themeQuery.addEventListener("change", syncThemeButton);
 $("[data-theme-toggle]").onclick = () => {
   document.documentElement.dataset.theme = currentTheme() === "dark" ? "light" : "dark";
   localStorageSet("theme", document.documentElement.dataset.theme);

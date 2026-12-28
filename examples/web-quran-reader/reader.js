@@ -64,8 +64,10 @@ const whole = (value, min, max, fallback) => {
 
 // The address remembers the place, so it can be bookmarked and shared: #english_saheeh/2/255
 const place = () => {
-  const [translation, sura, aya] = (location.hash.slice(1) || storageGet("place")).split("/");
-  return { translation: typeof translation === "string" ? translation : "", sura: whole(sura, 1, 114, 1), aya: whole(aya, 0, 286, 0) };
+  const [rawTranslation, sura, aya] = (location.hash.slice(1) || storageGet("place")).split("/");
+  let translation = rawTranslation ?? "";
+  try { translation = decodeURIComponent(translation); } catch { /* keep the raw value */ }
+  return { translation, sura: whole(sura, 1, 114, 1), aya: whole(aya, 0, 286, 0) };
 };
 
 let translations = [];
@@ -110,7 +112,9 @@ async function show() {
   $("name").textContent = arabicNames[now.sura] ?? "";
   // The basmala opens every surah but two: it is the first verse of Al-Fatihah, and At-Tawbah has none.
   $("basmala").hidden = now.sura === 1 || now.sura === 9;
+  $("source").replaceChildren();
   $("message").textContent = "Loading";
+  $("verses").setAttribute("aria-busy", "true");
   $("verses").replaceChildren();
   try {
     const key = encodeURIComponent(translation.key);
@@ -122,10 +126,11 @@ async function show() {
     lastAnswer = answer;
     const result = answer.result;
     $("verses").replaceChildren(...result.map((verse) =>
-      element("li", { id: `aya-${verse.aya}` },
+      element("li", { id: `aya-${verse.aya}`, className: Number(verse.aya) === now.aya ? "current" : "" },
         element("p", { className: "arabic", lang: "ar", dir: "rtl" }, `${verse.arabic_text} `, element("a", { href: `#${key}/${now.sura}/${verse.aya}`, title: "Link to this verse" }, Number(verse.aya).toLocaleString("ar-EG"))),
         element("p", { lang: translation.language_iso_code, dir: translation.direction }, verse.translation),
         ...(verse.footnotes ? [element("details", {}, element("summary", {}, "Footnotes"), element("p", { lang: translation.language_iso_code, dir: translation.direction }, verse.footnotes))] : []))));
+    $("verses").setAttribute("aria-busy", "false");
     $("source").replaceChildren("Source: ", element("a", { href: `https://quranenc.com/en/browse/${key}/${now.sura}` }, "QuranEnc.com"), `, ${translation.title}, version ${translation.version}`);
     $("message").textContent = "";
     storageSet("place", `${translation.key}/${now.sura}/${now.aya}`);
@@ -133,6 +138,7 @@ async function show() {
     else scrollTo(0, 0);
   } catch (error) {
     if (mine !== turn) return;
+    $("verses").setAttribute("aria-busy", "false");
     $("message").textContent = `${error.message}. Check your connection, then choose the surah again.`;
   }
 }
@@ -141,5 +147,9 @@ const go = () => { location.hash = `${encodeURIComponent($("translation").value)
 $("sura").onchange = go;
 $("translation").onchange = go;
 addEventListener("hashchange", show);
-if (translations.length) show();
-else if (loaded) $("message").textContent = "No translations are available right now. Reload the page later.";
+if (translations.length) {
+  show();
+} else {
+  $("verses").setAttribute("aria-busy", "false");
+  if (loaded) $("message").textContent = "No translations are available right now. Reload the page later.";
+}

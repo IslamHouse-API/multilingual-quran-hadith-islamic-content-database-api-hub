@@ -23,7 +23,7 @@
 <a class="skip" href="#try" data-i18n="skip">Skip to the live panel</a>
 <header class="top">
   <div class="wrap top__row">
-    <a class="brand" href="#top" aria-label="Islamic content APIs">
+    <a class="brand" href="#top" aria-label="Islamic content APIs" data-i18n-label="label.brand">
       <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M7 9h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H7zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z" fill="var(--card)"/></svg>
       <span data-i18n="brand">Islamic content APIs</span>
     </a>
@@ -49,7 +49,7 @@
     <p data-i18n="lead">Reviewed content in more than 130 languages. Free, with no sign-up and no key to request. The panel below calls the live APIs: change anything and copy the code.</p>
   </section>
 
-  <section id="try" class="wrap" data-playground data-source="quran" aria-label="Live panel" data-i18n-label="label.panel">
+  <section id="try" class="wrap" tabindex="-1" data-playground data-source="quran" aria-label="Live panel" data-i18n-label="label.panel">
     <div class="console">
       <div class="console__controls">
         <div class="tabs" role="tablist" aria-label="Source" data-i18n-label="label.source">
@@ -93,7 +93,7 @@
     <div id="status" data-service-status>
       <h2 data-i18n="status.title">Are the APIs working?</h2>
       <p class="sub" data-i18n="status.sub">Checked from your own browser just now, so it also tells you whether your network can reach them.</p>
-      <ul class="status" data-status></ul>
+      <ul class="status" data-status aria-live="polite"></ul>
       <button type="button" class="chip" data-status-again data-i18n="status.again">Check again</button>
     </div>
   </section>
@@ -130,7 +130,7 @@
         <li data-i18n="credit.4">Keep unsuitable advertising away from it.</li>
         <li data-i18n="credit.5">Commercial use is allowed, but keep the content free for readers (never behind a paywall); printed copies may be sold only to cover reasonable costs.</li>
       </ul>
-      <p class="badges"><img data-badge="quranenc" src="assets/badges/quranenc.svg" alt="Quran translations: QuranEnc.com" height="28"><img data-badge="hadeethenc" src="assets/badges/hadeethenc.svg" alt="Hadith: HadeethEnc.com" height="28"><img data-badge="islamhouse" src="assets/badges/islamhouse.svg" alt="Content: IslamHouse.com" height="28"></p>
+      <p class="badges"><img data-badge="quranenc" src="assets/badges/quranenc.svg" alt="Quran translations: QuranEnc.com" data-alt-en="Quran translations: QuranEnc.com" data-alt-ar="ترجمات معاني القرآن: QuranEnc.com" height="28"><img data-badge="hadeethenc" src="assets/badges/hadeethenc.svg" alt="Hadith: HadeethEnc.com" data-alt-en="Hadith: HadeethEnc.com" data-alt-ar="الأحاديث: HadeethEnc.com" height="28"><img data-badge="islamhouse" src="assets/badges/islamhouse.svg" alt="Content: IslamHouse.com" data-alt-en="Content: IslamHouse.com" data-alt-ar="المحتوى: IslamHouse.com" height="28"></p>
       <p class="links"><a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/blob/main/docs/ATTRIBUTION.md" data-i18n="credit.badges">Badges and wording to copy</a><a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#-what-is-allowed" data-i18n="credit.policy">Full usage policy</a></p>
     </div>
   </section>
