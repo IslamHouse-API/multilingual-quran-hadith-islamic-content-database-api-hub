@@ -383,7 +383,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"translation_key\": \"<translation_key>\",\n  \"sura\": \"<sura>\",\n  \"aya\": \"<aya>\",\n  \"note\": \"<note>\"\n}",
+              "raw": "{\n  \"translation_key\": \"<translation_key>\",\n  \"sura\": 0,\n  \"aya\": 0,\n  \"note\": \"<note>\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
