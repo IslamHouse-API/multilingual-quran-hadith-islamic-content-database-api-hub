@@ -9,7 +9,7 @@ type Verse = { arabic_text?: string; translation?: string };
 type Hadith = { hadeeth?: string; grade?: string; attribution?: string };
 type Book = { title?: string | null; prepared_by?: { title?: string | null }[]; attachments?: { url?: string }[] };
 
-const language = (process.argv[2] ?? "en").trim();
+const language = (process.argv[2] ?? "en").trim().toLowerCase();
 if (!/^[a-z]{2,3}$/i.test(language)) {
   console.error('Write a language code such as en or fr: npm start fr');
   process.exit(1);

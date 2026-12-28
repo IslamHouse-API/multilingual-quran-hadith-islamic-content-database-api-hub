@@ -9,13 +9,39 @@ const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
 
 const clean = (value) => String(value ?? "").replace(CONTROL, "");
 
+async function readTextLimited(response) {
+  const declared = Number(response.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_CHARS) throw new Error("The answer is too large");
+  if (!response.body?.getReader) {
+    const text = await response.text();
+    if (new TextEncoder().encode(text).byteLength > MAX_CHARS) throw new Error("The answer is too large");
+    return text;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_CHARS) {
+      await reader.cancel().catch(() => {});
+      throw new Error("The answer is too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 main().catch((error) => {
   console.error(clean(error?.message ?? error));
   process.exitCode = 1;
 });
 
 async function main() {
-  const [language = "en", ...rest] = process.argv.slice(2);
+  const [languageArg = "en", ...rest] = process.argv.slice(2);
+  const language = languageArg.toLowerCase();
   const quote = rest.join(" ").trim();
   if (!quote) {
     console.log('Write a language and a quote: node check-quote.mjs en "Religion is sincerity"');
@@ -47,22 +73,39 @@ async function main() {
   const asked = [...new Set(quoteWords)];
 
   let id = 0;
-  async function tool(name, args) {
+  let sessionId = null;
+  let initialized = false;
+  async function rpc(method, params) {
+    const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18" };
+    if (sessionId) headers["Mcp-Session-Id"] = sessionId;
     const response = await fetch(SERVER, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method: "tools/call", params: { name, arguments: args } }),
+      headers,
+      body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) throw new Error(`The server answered ${response.status}`);
-    const text = await response.text();
-    if (text.length > MAX_CHARS) throw new Error("The answer is too large");
+    sessionId = response.headers.get("mcp-session-id") ?? sessionId;
+    const text = await readTextLimited(response);
     let answer;
-    try { answer = JSON.parse(text); } catch { throw new Error("The server did not answer with JSON"); }
-    if (answer.error || answer.result?.isError) {
-      throw new Error(clean(answer.error?.message ?? answer.result?.content?.[0]?.text ?? "The server reported an error"));
+    if ((response.headers.get("content-type") ?? "").includes("text/event-stream")) {
+      const data = text.split(/\r?\n/).find((line) => line.startsWith("data:"));
+      if (!data) throw new Error("The server returned an empty stream");
+      try { answer = JSON.parse(data.slice(5).trim()); } catch { throw new Error("The server did not answer with JSON"); }
+    } else {
+      try { answer = JSON.parse(text); } catch { throw new Error("The server did not answer with JSON"); }
     }
-    const content = answer.result?.content?.[0]?.text ?? "";
+    if (answer.error) throw new Error(clean(answer.error.message ?? "The server reported an error"));
+    return answer.result;
+  }
+  async function tool(name, args) {
+    if (!initialized) {
+      await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check-quote", version: "1.0" } });
+      initialized = true;
+    }
+    const result = await rpc("tools/call", { name, arguments: args });
+    if (result?.isError) throw new Error(clean(result.content?.[0]?.text ?? "The server reported an error"));
+    const content = result?.content?.[0]?.text ?? "";
     if (!content) return null;
     try { return JSON.parse(content); } catch { return null; } // A plain sentence means that nothing was found.
   }
@@ -112,6 +155,7 @@ async function main() {
     process.exitCode = 2;
     return;
   }
+  if (best.id == null || best.id === "") throw new Error("The server returned a match without an id.");
   const hadith = await tool("get_hadeeth_by_id", { language, id: String(best.id) });
   if (!hadith || typeof hadith !== "object" || typeof hadith.hadeeth !== "string") {
     throw new Error("The server did not return the text of the hadith.");
