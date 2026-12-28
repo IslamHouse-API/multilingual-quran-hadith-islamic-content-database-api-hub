@@ -3,6 +3,9 @@ description: An address does not answer, or the answer is not what the documenta
 title: "API: "
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: "Please remove personal data such as email addresses, IP addresses or tokens from the address and the answer before posting."
   - type: input
     id: url
     attributes:

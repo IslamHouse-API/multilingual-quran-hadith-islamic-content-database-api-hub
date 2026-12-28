@@ -1,27 +1,42 @@
-# Runs on pull requests and by hand. The daily check of the services runs elsewhere, so nothing here is scheduled.
+# Runs on pull requests, pushes to main and by hand. It is not scheduled.
 name: Check
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with: { node-version: 24 }
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with: { python-version: "3.13" }
+      - name: The Python examples compile
+        run: python -m py_compile examples/python-offline-quran/quran.py examples/python-telegram-bot/bot.py
+      - name: The Node examples parse
+        run: node --check examples/ai-mcp/check-quote.mjs && node --check skills/quran-hadith-api/scripts/source.mjs
       - name: The Postman collections match the API descriptions
-        run: node tools/build-postman.mjs && git diff --exit-code postman
+        run: |
+          node tools/build-postman.mjs
+          test -z "$(git status --porcelain -- postman)"
       - name: The TypeScript example has correct types
         working-directory: examples/typescript-sdk
-        run: npm ci && npm run check
+        run: npm ci --ignore-scripts && npm run check
       - name: The offline example downloads, reads and searches
         working-directory: examples/python-offline-quran
+        timeout-minutes: 5
         run: python quran.py read english_saheeh 112 && python quran.py search english_saheeh patience > /dev/null
       - name: Every endpoint answers
+        timeout-minutes: 8
         run: node tools/check.mjs
