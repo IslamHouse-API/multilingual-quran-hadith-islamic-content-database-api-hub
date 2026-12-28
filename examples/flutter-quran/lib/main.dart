@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -44,11 +47,21 @@ class _HomePageState extends State<HomePage> {
   late Future<(List<Translation>, List<String>, List<String>)> _data = _load();
   Translation? _chosen;
 
-  Future<(List<Translation>, List<String>, List<String>)> _load() => (
-    widget.api.translations(),
-    widget.api.surahNames('en'),
-    widget.api.surahNames('ar'),
-  ).wait;
+  Future<(List<Translation>, List<String>, List<String>)> _load() async {
+    final results = await Future.wait<dynamic>([
+      widget.api.translations(),
+      widget.api.surahNames('en'),
+      widget.api.surahNames('ar'),
+    ]);
+    final all = results[0] as List<Translation>;
+    final names = results[1] as List<String>;
+    final arabicNames = results[2] as List<String>;
+    if (all.isEmpty) throw StateError('No translations are available.');
+    if (names.length != 114 || arabicNames.length != 114) {
+      throw StateError('Surah names are incomplete.');
+    }
+    return (all, names, arabicNames);
+  }
 
   /// The first translation in the language of the phone, or an English one.
   Translation _initial(List<Translation> all) {
@@ -179,11 +192,12 @@ class _SurahPageState extends State<SurahPage> {
       future: _verses,
       builder: (context, snapshot) {
         final verses = snapshot.data;
-        if (verses == null)
+        if (verses == null) {
           return Waiting(
             error: snapshot.error,
             retry: () => setState(() => _verses = _load()),
           );
+        }
         return SelectionArea(
           child: ListView.separated(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -275,6 +289,11 @@ class Waiting extends StatelessWidget {
   final Object? error;
   final VoidCallback retry;
 
+  bool get _connectionError =>
+      error is SocketException ||
+      error is TimeoutException ||
+      error is http.ClientException;
+
   @override
   Widget build(BuildContext context) => Center(
     child: error == null
@@ -284,10 +303,20 @@ class Waiting extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'QuranEnc.com could not be reached. Check your connection.',
+                Text(
+                  _connectionError
+                      ? 'QuranEnc.com could not be reached. Check your connection.'
+                      : 'Something went wrong while loading the text.',
                   textAlign: TextAlign.center,
                 ),
+                if (!_connectionError && error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '$error',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
                 const SizedBox(height: 16),
                 FilledButton(onPressed: retry, child: const Text('Try again')),
               ],

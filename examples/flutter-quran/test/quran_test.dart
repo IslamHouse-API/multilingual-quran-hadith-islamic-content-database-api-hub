@@ -86,6 +86,43 @@ void main() {
     );
   });
 
+  test('a damaged saved answer is downloaded again', () async {
+    final api = QuranApi(server, folder);
+    final translation = (await api.translations()).single;
+    await File('${folder.path}/english_saheeh-1.0.0-112.json')
+        .writeAsString('{not json');
+    final verses = await api.surah(translation, 112);
+    expect(verses.single.translation, contains('Allāh'));
+    expect(
+      asked.where((path) => path.startsWith('/translation/sura')),
+      hasLength(1),
+    );
+  });
+
+  test('a translation entry with an unexpected key is rejected', () async {
+    final bad = MockClient(
+      (request) async => http.Response(
+        jsonEncode({
+          'translations': [
+            {
+              'key': '../escape',
+              'title': 'X',
+              'version': '1.0.0',
+              'language_iso_code': 'en',
+              'direction': 'ltr',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    await expectLater(
+      QuranApi(bad, folder).translations(),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   testWidgets('shows the surah with its footnotes and names the source', (
     tester,
   ) async {
