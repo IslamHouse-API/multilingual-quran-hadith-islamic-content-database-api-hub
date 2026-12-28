@@ -22,13 +22,14 @@ export const WORDS = {
   open: ["Open it", "افتحه"],
   copy: ["Copy", "نسخ"],
   copied: ["Copied", "نُسخ"],
+  copyFailed: ["Copy failed", "تعذّر النسخ"],
   checking: ["Checking", "جارٍ الفحص"],
   works: ["Working", "تعمل"],
   down: ["No answer", "لا تجيب"],
   retry: ["Try again", "أعد المحاولة"],
   failed: ["The API did not answer. Check your connection and try again.", "لم تُجب الواجهة. تحقّق من اتّصالك ثمّ أعد المحاولة."],
   empty: ["There is nothing here in this language yet. Choose another one.", "لا يوجد محتوى هنا بهذه اللغة بعد، فاختر لغة أخرى."],
-  quranHint: ["{n} translations in {m} languages. You can also download each one as a SQLite database.", "{n} ترجمة بـ{m} لغة. ويمكنك تنزيل كلّ ترجمة قاعدة بيانات SQLite."],
+  quranHint: ["{n} translations in {m} languages. You can also download each one as a ZIP with a SQLite database.", "{n} ترجمة بـ{m} لغة. ويمكنك تنزيل كلّ ترجمة ملفّ ZIP يضمّ قاعدة بيانات SQLite."],
   hadithHint: ["Selected hadiths in {m} languages, each with its grade, source and explanation.", "أحاديث مختارة بـ{m} لغة، ومع كلّ حديث درجته ومصدره وشرحه."],
   libraryHint: ["Books, articles, audio and video in {m} languages.", "كتب ومقالات وصوتيات ومرئيات بـ{m} لغة."],
   keyNote: ["The key in the address is public. Use it as it is.", "المفتاح الظاهر في الرابط عامّ، فاستعمله كما هو."],
@@ -62,7 +63,7 @@ export const AR = {
   "credit.2": "اذكر المصدر واسم المترجم أو المؤلّف بجواره.",
   "credit.3": "احتفظ برقم الإصدار، وحدّث نسختك إذا تغيّر.",
   "credit.4": "أبعد عنه الإعلانات غير اللائقة.",
-  "credit.5": "أبقِه مجّانيًّا للقارئ، ولو كان تطبيقك مدفوعًا.",
+  "credit.5": "الاستعمال التجاريّ مسموح، لكن أبقِ المحتوى مجانيًّا للقارئ ولا تضعه خلف اشتراك مدفوع، ولا تُبَع النُّسخ المطبوعة إلّا لتغطية التكاليف المعقولة.",
   "credit.badges": "شارات وعبارات جاهزة للنسخ",
   "credit.policy": "سياسة الاستعمال كاملة",
   "foot.text": "بنيتَ شيئًا بهذا المحتوى؟ أضفه إلى معرض المشاريع ليتعلّم منه غيرك.",
@@ -74,6 +75,11 @@ export const AR = {
   "label.panel": "لوحة التجربة",
   "label.source": "المصدر",
   "label.code": "لغة البرمجة",
+  "label.brand": "واجهات المحتوى الإسلامي",
+  "meta.title": "واجهات القرآن والحديث والمكتبة الإسلاميّة للمطورين",
+  "meta.description": "واجهات مجّانية لترجمات القرآن والأحاديث الصحيحة والكتب والصوتيات والمرئيات الإسلاميّة بأكثر من 130 لغة. جرّبها مباشرة وانسخ الكود وابدأ من مشروع جاهز.",
+  "meta.ogTitle": "واجهات القرآن والحديث والمكتبة الإسلاميّة للمطورين",
+  "meta.ogDescription": "مجّانية، بلا تسجيل، وبأكثر من 130 لغة. جرّب الواجهات الحيّة في متصفّحك وانسخ الكود.",
 };
 
 export const STARTERS = [
@@ -85,7 +91,7 @@ export const STARTERS = [
   {
     dir: "web-hadith-widget", stack: "HTML, JavaScript", demo: true,
     title: ["Hadith of the day", "حديث اليوم"],
-    text: ["Paste one line into any website or blog to show an authentic hadith each day.", "ألصق سطرًا واحدًا في أيّ موقع أو مدوّنة ليظهر حديث جديد كلّ يوم."],
+    text: ["Add the two-line snippet to any website or blog to show an authentic hadith each day.", "أضف المقطع المكوّن من سطرين إلى أيّ موقع أو مدوّنة ليظهر حديث جديد كلّ يوم."],
   },
   {
     dir: "flutter-quran", stack: "Flutter, Dart",
@@ -104,7 +110,7 @@ export const STARTERS = [
   },
   {
     dir: "typescript-sdk", stack: "TypeScript, Node.js",
-    title: ["TypeScript with the official SDK", "TypeScript بالحزمة الرسميّة"],
+    title: ["TypeScript with the community SDK", "TypeScript بالحزمة المجتمعيّة"],
     text: ["The three services through one package. The same package exists for Python.", "الخدمات الثلاث عبر حزمة واحدة، وللحزمة نسخة بلغة Python."],
   },
   {

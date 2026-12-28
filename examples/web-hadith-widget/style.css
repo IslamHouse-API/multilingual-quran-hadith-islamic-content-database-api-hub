@@ -1,0 +1,3 @@
+body { width: min(42rem, 100% - 2rem); margin: 3rem auto; font: 1.06rem/1.7 system-ui, sans-serif; }
+h1 { font-size: 1.7rem; }
+hadith-of-the-day { margin-block: 1.25rem; }

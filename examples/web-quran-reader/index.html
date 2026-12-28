@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://quranenc.com; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Quran reader</title>
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
@@ -17,7 +19,7 @@
 <main>
   <h1 id="name" lang="ar" dir="rtl"></h1>
   <p id="basmala" class="arabic" lang="ar" dir="rtl" hidden>بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</p>
-  <ol id="verses" aria-live="polite"></ol>
+  <ol id="verses" aria-busy="true"></ol>
   <p id="message" role="status"></p>
 </main>
 <!-- Keep this line: naming the source, the translator and the version is the condition for using the text. -->

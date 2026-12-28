@@ -8,7 +8,7 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .preview { transition: none; } }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.6 system-ui, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Arabic", sans-serif; -webkit-font-smoothing: antialiased; }
 .wrap { width: min(74rem, 100% - 2rem); margin-inline: auto; }
 a { color: inherit; text-underline-offset: .25em; }
@@ -20,7 +20,7 @@ h2 { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem); font-weight: 700; }
 .skip { position: absolute; inset-inline-start: -99rem; }
 .skip:focus { inset-inline-start: 1rem; top: .5rem; z-index: 9; background: var(--card); padding: .5rem 1rem; }
 
-.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 5; background: var(--paper); background: color-mix(in srgb, var(--paper) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .top__row { display: flex; align-items: center; gap: 1.5rem; min-height: 4rem; }
 .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
 .brand svg { color: var(--quran); }
@@ -40,7 +40,7 @@ h2 { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem); font-weight: 700; }
 .tabs { display: grid; gap: .35rem; }
 .tabs button { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; padding: .7rem .9rem; border: 1px solid transparent; border-radius: 12px; background: none; color: var(--muted); font: inherit; cursor: pointer; text-align: start; }
 .tabs button span { font-size: .82rem; }
-.tabs button:hover { background: color-mix(in srgb, var(--card) 60%, transparent); }
+.tabs button:hover { background: var(--card); background: color-mix(in srgb, var(--card) 60%, transparent); }
 .tabs button[aria-selected="true"] { background: var(--card); border-color: var(--line); color: var(--ink); box-shadow: inset 4px 0 0 var(--hue); }
 [dir="rtl"] .tabs button[aria-selected="true"] { box-shadow: inset -4px 0 0 var(--hue); }
 .fields { display: grid; gap: .9rem; margin: 0; }
@@ -113,6 +113,7 @@ h2 { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 1.9rem); font-weight: 700; }
 .foot { margin-top: clamp(4rem, 9vw, 7rem); border-top: 1px solid var(--line); padding: 2rem 0 3rem; }
 .foot__row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 1rem 3rem; }
 .foot p { margin: 0; }
+.retry { text-align: center; }
 
 @media (max-width: 60rem) {
   .top__nav { display: none; }

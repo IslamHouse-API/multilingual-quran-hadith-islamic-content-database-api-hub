@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src https://quranenc.com https://hadeethenc.com https://api3.islamhouse.com; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Quran, Hadith and Islamic library APIs for developers</title>
 <meta name="description" content="Free APIs for Quran translations, authentic hadith and Islamic books, audio and video in more than 130 languages. Try them live, copy the code and start from a ready project.">
 <link rel="canonical" href="https://islamhouse-api.github.io/multilingual-quran-hadith-islamic-content-database-api-hub/">
@@ -15,13 +17,13 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b70b5'/%3E%3Cpath d='M7 9h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H7zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preload" href="assets/fonts/Hafs_20.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site/site.css">
-<script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<script src="site/theme.js"></script>
 </head>
 <body>
 <a class="skip" href="#try" data-i18n="skip">Skip to the live panel</a>
 <header class="top">
   <div class="wrap top__row">
-    <a class="brand" href="#top" aria-label="Islamic content APIs">
+    <a class="brand" href="#top" aria-label="Islamic content APIs" data-i18n-label="label.brand">
       <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="currentColor"/><path d="M7 9h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H7zm18 0h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z" fill="var(--card)"/></svg>
       <span data-i18n="brand">Islamic content APIs</span>
     </a>
@@ -34,7 +36,7 @@
     </nav>
     <div class="top__tools">
       <button type="button" class="chip" data-lang-toggle lang="ar">العربية</button>
-      <button type="button" class="chip chip--icon" data-theme-toggle aria-label="Light or dark" data-i18n-label="label.theme">
+      <button type="button" class="chip chip--icon" data-theme-toggle aria-label="Light or dark" data-i18n-label="label.theme" aria-pressed="false">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2M12 19.2v2M2.8 12h2M19.2 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M18.5 5.5l-1.4 1.4M6.9 17.1l-1.4 1.4"/></svg>
       </button>
     </div>
@@ -47,19 +49,19 @@
     <p data-i18n="lead">Reviewed content in more than 130 languages. Free, with no sign-up and no key to request. The panel below calls the live APIs: change anything and copy the code.</p>
   </section>
 
-  <section id="try" class="wrap" data-playground data-source="quran" aria-label="Live panel" data-i18n-label="label.panel">
+  <section id="try" class="wrap" tabindex="-1" data-playground data-source="quran" aria-label="Live panel" data-i18n-label="label.panel">
     <div class="console">
       <div class="console__controls">
         <div class="tabs" role="tablist" aria-label="Source" data-i18n-label="label.source">
-          <button type="button" role="tab" data-source-tab="quran" aria-selected="true"><b data-i18n="tab.quran">Quran</b><span>QuranEnc.com</span></button>
-          <button type="button" role="tab" data-source-tab="hadith" aria-selected="false" tabindex="-1"><b data-i18n="tab.hadith">Hadith</b><span>HadeethEnc.com</span></button>
-          <button type="button" role="tab" data-source-tab="library" aria-selected="false" tabindex="-1"><b data-i18n="tab.library">Library</b><span>IslamHouse.com</span></button>
+          <button type="button" role="tab" id="source-tab-quran" data-source-tab="quran" aria-controls="try-panel" aria-selected="true"><b data-i18n="tab.quran">Quran</b><span>QuranEnc.com</span></button>
+          <button type="button" role="tab" id="source-tab-hadith" data-source-tab="hadith" aria-controls="try-panel" aria-selected="false" tabindex="-1"><b data-i18n="tab.hadith">Hadith</b><span>HadeethEnc.com</span></button>
+          <button type="button" role="tab" id="source-tab-library" data-source-tab="library" aria-controls="try-panel" aria-selected="false" tabindex="-1"><b data-i18n="tab.library">Library</b><span>IslamHouse.com</span></button>
         </div>
         <form class="fields" data-fields></form>
         <p class="hint" data-hint></p>
       </div>
       <div class="console__result">
-        <article class="preview" data-preview aria-live="polite" aria-busy="true"></article>
+        <article class="preview" id="try-panel" role="tabpanel" aria-labelledby="source-tab-quran" data-preview aria-live="polite" aria-busy="true"></article>
         <div class="request">
           <span class="request__method">GET</span>
           <code class="request__url" data-url dir="ltr"></code>
@@ -68,9 +70,9 @@
         <div class="code">
           <div class="code__bar">
             <div class="code__tabs" role="tablist" aria-label="Programming language" data-i18n-label="label.code" data-code-tabs></div>
-            <button type="button" class="copy" data-copy><span data-i18n="copy">Copy</span></button>
+            <button type="button" class="copy" data-copy><span data-i18n="copy" aria-live="polite">Copy</span></button>
           </div>
-          <pre dir="ltr" tabindex="0"><code data-code></code></pre>
+          <pre dir="ltr" tabindex="0" id="code-panel" role="tabpanel"><code data-code></code></pre>
         </div>
       </div>
     </div>
@@ -91,7 +93,7 @@
     <div id="status" data-service-status>
       <h2 data-i18n="status.title">Are the APIs working?</h2>
       <p class="sub" data-i18n="status.sub">Checked from your own browser just now, so it also tells you whether your network can reach them.</p>
-      <ul class="status" data-status></ul>
+      <ul class="status" data-status aria-live="polite"></ul>
       <button type="button" class="chip" data-status-again data-i18n="status.again">Check again</button>
     </div>
   </section>
@@ -101,21 +103,21 @@
       <h2 data-i18n="ai.title">For AI assistants and agents</h2>
       <p class="sub" data-i18n="ai.sub">Connect the hosted MCP server and the assistant quotes real hadith with their source instead of guessing. The npm package adds Quran translations.</p>
       <div class="code">
-        <div class="code__bar"><span class="code__name">mcp.json</span><button type="button" class="copy" data-copy-next><span data-i18n="copy">Copy</span></button></div>
+        <div class="code__bar"><span class="code__name">mcp.json</span><button type="button" class="copy" data-copy-next><span data-i18n="copy" aria-live="polite">Copy</span></button></div>
         <pre dir="ltr" tabindex="0"><code>{
   "mcpServers": {
     "hadeethenc": { "url": "https://hadeethenc.com/mcp/" },
     "islamic-content": {
       "command": "npx",
-      "args": ["-y", "islamic-content-mcp-server"]
+      "args": ["-y", "islamic-content-mcp-server@1.1.12"]
     }
   }
 }</code></pre>
       </div>
       <p class="sub sub--next" data-i18n="ai.skill">Coding with Claude Code, Codex, Cursor or another agent? This teaches it the three services:</p>
       <div class="code">
-        <div class="code__bar"><span class="code__name">bash</span><button type="button" class="copy" data-copy-next><span data-i18n="copy">Copy</span></button></div>
-        <pre dir="ltr" tabindex="0"><code>npx skills add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code></pre>
+        <div class="code__bar"><span class="code__name">bash</span><button type="button" class="copy" data-copy-next><span data-i18n="copy" aria-live="polite">Copy</span></button></div>
+        <pre dir="ltr" tabindex="0"><code>npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code></pre>
       </div>
       <p class="links"><a href="llms.txt">llms.txt</a><a href="openapi/quranenc.json">OpenAPI: QuranEnc</a><a href="openapi/hadeethenc.json">OpenAPI: HadeethEnc</a><a href="openapi/islamhouse.json">OpenAPI: IslamHouse</a></p>
     </div>
@@ -126,9 +128,9 @@
         <li data-i18n="credit.2">Name the source and the translator or author next to it.</li>
         <li data-i18n="credit.3">Keep the version number and update your copy when it changes.</li>
         <li data-i18n="credit.4">Keep unsuitable advertising away from it.</li>
-        <li data-i18n="credit.5">Keep it free for your readers, also in a paid app.</li>
+        <li data-i18n="credit.5">Commercial use is allowed, but keep the content free for readers (never behind a paywall); printed copies may be sold only to cover reasonable costs.</li>
       </ul>
-      <p class="badges"><img data-badge="quranenc" src="assets/badges/quranenc.svg" alt="Quran translations: QuranEnc.com" height="28"><img data-badge="hadeethenc" src="assets/badges/hadeethenc.svg" alt="Hadith: HadeethEnc.com" height="28"><img data-badge="islamhouse" src="assets/badges/islamhouse.svg" alt="Content: IslamHouse.com" height="28"></p>
+      <p class="badges"><img data-badge="quranenc" src="assets/badges/quranenc.svg" alt="Quran translations: QuranEnc.com" data-alt-en="Quran translations: QuranEnc.com" data-alt-ar="ترجمات معاني القرآن: QuranEnc.com" height="28"><img data-badge="hadeethenc" src="assets/badges/hadeethenc.svg" alt="Hadith: HadeethEnc.com" data-alt-en="Hadith: HadeethEnc.com" data-alt-ar="الأحاديث: HadeethEnc.com" height="28"><img data-badge="islamhouse" src="assets/badges/islamhouse.svg" alt="Content: IslamHouse.com" data-alt-en="Content: IslamHouse.com" data-alt-ar="المحتوى: IslamHouse.com" height="28"></p>
       <p class="links"><a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/blob/main/docs/ATTRIBUTION.md" data-i18n="credit.badges">Badges and wording to copy</a><a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#-what-is-allowed" data-i18n="credit.policy">Full usage policy</a></p>
     </div>
   </section>
