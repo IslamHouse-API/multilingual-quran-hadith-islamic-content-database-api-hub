@@ -32,7 +32,7 @@ for (const id of services) {
       .map(({ name, value }) => `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}`)
       .join("&");
     return {
-      name: operation.summary,
+      name: operation.summary ?? operation.operationId ?? `${operation.method} ${operation.path}`,
       request: {
         method: operation.method,
         header: [{ key: "Accept", value: "application/json" }, ...(operation.method === "POST" ? [{ key: "Content-Type", value: "application/json" }] : [])],

@@ -5,6 +5,16 @@
 import { exampleUrl, operations, readSpec, readTextLimited, services } from "./openapi.mjs";
 
 const MAX_CHARS = 5_000_000;
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
+const clean = (value) => String(value ?? "").replace(CONTROL, "");
+const isNoData = (value) => value.trim().toLowerCase() === "error: there is no data";
+const cancelBody = async (response) => {
+  try {
+    await response.body?.cancel();
+  } catch {
+    // The body was already closed or is not a stream.
+  }
+};
 const args = process.argv.slice(2);
 const flags = args.filter((arg) => arg.startsWith("--"));
 const unknownFlags = flags.filter((flag) => flag !== "--json");
@@ -27,10 +37,16 @@ async function call(url) {
     const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(45_000) });
     const retryAfter = Number(response.headers.get("retry-after"));
     const wait = Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter * 1000, 5_000) : 0;
-    const text = await readTextLimited(response, MAX_CHARS);
     const ms = Math.round(performance.now() - start);
-    if (response.status === 204) return { ms, problem: null, retryable: false, wait: 0 };
-    if (!response.ok) return { ms, problem: `HTTP ${response.status}`, retryable: response.status >= 500 || response.status === 429, wait };
+    if (response.status === 204) {
+      await cancelBody(response);
+      return { ms, problem: null, retryable: false, wait: 0 };
+    }
+    if (!response.ok) {
+      await cancelBody(response);
+      return { ms, problem: `HTTP ${response.status}`, retryable: response.status >= 500 || response.status === 429, wait };
+    }
+    const text = await readTextLimited(response, MAX_CHARS);
     if (!text) return { ms, problem: "the answer is empty", retryable: false, wait: 0 };
     let body;
     try {
@@ -38,10 +54,11 @@ async function call(url) {
     } catch {
       return { ms, problem: "the answer is not JSON", retryable: false, wait: 0 };
     }
-    const error = body && !Array.isArray(body) && body.error ? String(body.error) : null;
-    return { ms, problem: error && !/no data/i.test(error) ? error : null, retryable: false, wait: 0 };
+    const error = body && !Array.isArray(body) && body.error ? clean(String(body.error)) : null;
+    return { ms, problem: error && !isNoData(error) ? error : null, retryable: false, wait: 0 };
   } catch (error) {
-    return { ms: Math.round(performance.now() - start), problem: String(error.cause?.code ?? error.message), retryable: true, wait: 0 };
+    const message = clean(String(error.cause?.code ?? error.message));
+    return { ms: Math.round(performance.now() - start), problem: message, retryable: !/too large/i.test(message), wait: 0 };
   }
 }
 
@@ -50,14 +67,14 @@ for (const service of wanted.length ? wanted : services) {
   try {
     spec = readSpec(service);
   } catch (error) {
-    results.push({ service, operation: null, url: null, ms: 0, problem: `Could not read the description: ${error.message}`, retryable: false, wait: 0 });
+    results.push({ service, operation: null, url: null, ms: 0, problem: `Could not read the description: ${clean(error.message)}`, retryable: false, wait: 0 });
     continue;
   }
   let list;
   try {
     list = operations(spec).filter(({ method }) => method === "GET");
   } catch (error) {
-    results.push({ service, operation: null, url: null, ms: 0, problem: `Could not read operations: ${error.message}`, retryable: false, wait: 0 });
+    results.push({ service, operation: null, url: null, ms: 0, problem: `Could not read operations: ${clean(error.message)}`, retryable: false, wait: 0 });
     continue;
   }
   for (const operation of list) {
@@ -66,7 +83,7 @@ for (const service of wanted.length ? wanted : services) {
     try {
       url = exampleUrl(spec, operation);
     } catch (error) {
-      results.push({ service, operation: name, url: null, ms: 0, problem: `Could not build the example URL: ${error.message}`, retryable: false, wait: 0 });
+      results.push({ service, operation: name, url: null, ms: 0, problem: `Could not build the example URL: ${clean(error.message)}`, retryable: false, wait: 0 });
       if (!args.includes("--json")) console.log(`FAIL ${String(0).padStart(5)} ms  ${service}.${name}  ${error.message}`);
       continue;
     }

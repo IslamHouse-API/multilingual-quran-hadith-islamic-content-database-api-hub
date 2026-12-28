@@ -76,24 +76,27 @@ export async function readTextLimited(response, limit = 5_000_000) {
   return text + decoder.decode();
 }
 
-const exampleOf = (parameter) =>
-  parameter.example ?? Object.values(parameter.examples ?? {})[0]?.value ?? parameter.schema?.example ?? parameter.schema?.examples?.[0] ?? parameter.schema?.default;
+const exampleOf = (spec, parameter) => {
+  const schema = isObject(parameter.schema) ? resolve(spec, parameter.schema) : parameter.schema;
+  return parameter.example ?? Object.values(parameter.examples ?? {})[0]?.value ?? schema?.example ?? schema?.examples?.[0] ?? schema?.default;
+};
 
 /** Every operation with its parameters resolved and an example value for each. */
 export function operations(spec) {
   if (!isObject(spec.paths)) throw new Error("The description has no paths");
   return Object.entries(spec.paths).flatMap(([path, methods]) => {
-    if (!isObject(methods)) return [];
-    const shared = Array.isArray(methods.parameters) ? methods.parameters : [];
-    return METHODS.filter((method) => isObject(methods[method])).map((method) => {
-      const operation = methods[method];
+    const item = isObject(methods) ? resolve(spec, methods) : methods;
+    if (!isObject(item)) return [];
+    const shared = Array.isArray(item.parameters) ? item.parameters : [];
+    return METHODS.filter((method) => isObject(item[method])).map((method) => {
+      const operation = item[method];
       const own = Array.isArray(operation.parameters) ? operation.parameters : [];
       try {
         const merged = new Map();
         for (const entry of [...shared, ...own]) {
           const parameter = resolve(spec, entry);
           if (!isObject(parameter)) throw new Error(`Bad parameter in ${method.toUpperCase()} ${path}`);
-          merged.set(`${parameter.in}:${parameter.name}`, { ...parameter, value: exampleOf(parameter) });
+          merged.set(`${parameter.in}:${parameter.name}`, { ...parameter, value: exampleOf(spec, parameter) });
         }
         return { ...operation, path, method: method.toUpperCase(), parameters: [...merged.values()] };
       } catch (error) {
