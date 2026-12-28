@@ -23,10 +23,12 @@ HADITH = "https://hadeethenc.com/api/v1"
 TELEGRAM = os.environ.get("TELEGRAM_API", "https://api.telegram.org")
 LIMIT = 4096  # Telegram refuses longer messages.
 MAX_CHARS = 5_000_000
+COOLDOWN = 1.0  # One answer per chat per second, so one person cannot flood the source APIs.
 HELP = "Send me:\n• a verse, for example 2:255\n• /hadith for a hadith\n• a word or a phrase to search the hadiths"
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 LANGUAGES = set()
 BOT_USERNAME = ""
+LAST_CHAT = {}
 
 
 def clean(value):
@@ -132,9 +134,12 @@ def search(language, phrase):
 
 
 def answer(message):
-    text = (message.get("text") or "").strip()
-    sender = message.get("from") or {}
-    language = (sender.get("language_code") or "en").split("-")[0].lower()
+    raw_text = message.get("text")
+    text = raw_text.strip() if isinstance(raw_text, str) else ""
+    sender = message.get("from")
+    sender = sender if isinstance(sender, dict) else {}
+    code = sender.get("language_code")
+    language = (code.split("-")[0].lower() if isinstance(code, str) else "en")
     if language not in LANGUAGES:
         language = "en"
     command = re.fullmatch(r"/hadith(?:@(\w+))?", text, flags=re.IGNORECASE)
@@ -166,7 +171,7 @@ def retry_after(error):
         body = json.loads(error.read().decode("utf-8"))
         value = float((body.get("parameters") or {}).get("retry_after", 5))
         return min(max(value, 1.0), 300.0)
-    except Exception:
+    except (OSError, ValueError, TypeError, AttributeError):
         return 5.0
 
 
@@ -193,38 +198,62 @@ def main():
     while True:
         try:
             updates = ask(f"{api}/getUpdates?timeout=50&offset={offset}", timeout=70) or {}
-            for update in updates.get("result") or []:
-                if not isinstance(update, dict):
-                    continue
-                offset = int(update.get("update_id", offset)) + 1
-                message = update.get("message")
-                if not isinstance(message, dict):
-                    continue
-                chat = (message.get("chat") or {}).get("id")
-                if chat is None:
-                    continue
-                try:
-                    reply = answer(message)
-                except (urllib.error.URLError, TimeoutError):
-                    reply = "The source did not answer. Please try again in a minute."
-                except Exception:
-                    reply = "Something went wrong with that message. Please try another one."
-                if not reply:
-                    continue
-                try:
-                    ask(f"{api}/sendMessage", {"chat_id": chat, "text": reply, "link_preview_options": {"is_disabled": True}})
-                except urllib.error.HTTPError as error:
-                    if error.code == 401:
-                        sys.exit("Telegram refused the token. Copy it again from @BotFather.")
-                    raise
         except urllib.error.HTTPError as error:
             if error.code == 401:
                 sys.exit("Telegram refused the token. Copy it again from @BotFather.")
             time.sleep(retry_after(error) if error.code == 429 else 5)
+            continue
         except (urllib.error.URLError, TimeoutError, ValueError, OSError):
             time.sleep(5)  # The connection dropped or an answer was malformed: wait and go on.
+            continue
         except Exception:
             time.sleep(5)
+            continue
+        if not isinstance(updates, dict) or not isinstance(updates.get("result"), list):
+            continue
+        for update in updates.get("result") or []:
+            if not isinstance(update, dict) or not isinstance(update.get("update_id"), int):
+                continue
+            next_offset = update["update_id"] + 1
+            message = update.get("message")
+            if not isinstance(message, dict):
+                offset = next_offset
+                continue
+            chat_data = message.get("chat")
+            chat = chat_data.get("id") if isinstance(chat_data, dict) else None
+            if not isinstance(chat, (int, str)):
+                offset = next_offset
+                continue
+            now = time.monotonic()
+            if now - LAST_CHAT.get(chat, 0.0) < COOLDOWN:
+                offset = next_offset
+                continue
+            try:
+                reply = answer(message)
+            except (urllib.error.URLError, TimeoutError):
+                reply = "The source did not answer. Please try again in a minute."
+            except Exception:
+                reply = "Something went wrong with that message. Please try another one."
+            if not reply:
+                offset = next_offset
+                continue
+            LAST_CHAT[chat] = now
+            try:
+                ask(f"{api}/sendMessage", {"chat_id": chat, "text": reply, "link_preview_options": {"is_disabled": True}})
+            except urllib.error.HTTPError as error:
+                if error.code == 401:
+                    sys.exit("Telegram refused the token. Copy it again from @BotFather.")
+                if error.code == 429 or error.code >= 500:
+                    time.sleep(retry_after(error) if error.code == 429 else 5)
+                    # Do not advance offset: Telegram delivers this update again after the pause.
+                    break
+                # The chat or message was rejected (for example a blocked bot); dropping it prevents a permanent retry loop.
+                offset = next_offset
+                continue
+            except (urllib.error.URLError, TimeoutError, ValueError, OSError):
+                time.sleep(5)
+                break
+            offset = next_offset
 
 
 if __name__ == "__main__":

@@ -30,6 +30,7 @@ MAX_UNZIPPED = 30_000_000
 HOSTS = {"quranenc.com", "www.quranenc.com"}
 KEY = re.compile(r"^[a-z0-9_]+$")
 LANGUAGE = re.compile(r"^[a-z]{2,3}$")
+PLACE = re.compile(r"^(\d{1,3})(?::(\d{1,3})(?:-(\d{1,3}))?)?$")
 CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
 
 
@@ -45,7 +46,7 @@ def fetch(url, limit=MAX_DOWNLOAD):
         raise ValueError("Refusing to download from an unexpected address")
     # Python's default User-Agent is refused by the server with "403 Forbidden", so the program gives its own name.
     request = urllib.request.Request(url, headers={"User-Agent": "offline-quran-example/1.1"})
-    with urllib.request.urlopen(request, timeout=90) as response:
+    with urllib.request.build_opener(QuranRedirect).open(request, timeout=90) as response:
         final = urllib.parse.urlsplit(response.geturl())
         if final.scheme != "https" or final.hostname not in HOSTS:
             raise ValueError("The server redirected to an unexpected address")
@@ -53,6 +54,18 @@ def fetch(url, limit=MAX_DOWNLOAD):
     if len(content) > limit:
         raise ValueError("The answer is too large")
     return content
+
+
+class QuranRedirect(urllib.request.HTTPRedirectHandler):
+    """Allows only one redirect, and only to quranenc.com over HTTPS."""
+
+    max_redirections = 1
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urllib.parse.urlsplit(urllib.parse.urljoin(req.full_url, newurl))
+        if target.scheme != "https" or target.hostname not in HOSTS:
+            raise ValueError("The server redirected to an unexpected address")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def unzip(content, suffix):
@@ -142,6 +155,8 @@ def open_translation(key):
         raise ValueError(f'"{key}" is not a translation key.')
     check_data_folder()
     sqlite_file = check_local(f"{key}.sqlite")
+    if sqlite_file.exists() and not database_ok(sqlite_file):
+        sqlite_file.unlink()
     if not sqlite_file.exists():
         download(key)
     csv_file = check_local("arabic.csv")
@@ -151,9 +166,35 @@ def open_translation(key):
     return sqlite3.connect(sqlite_file), details
 
 
+def database_ok(path):
+    try:
+        database = sqlite3.connect(path)
+        try:
+            database.execute("SELECT 1 FROM translations LIMIT 1").fetchone()
+        finally:
+            database.close()
+        return True
+    except sqlite3.DatabaseError:
+        return False
+
+
+def parse_arabic(path):
+    with open(path, encoding="utf-8-sig", newline="") as file:
+        rows = {(int(row["sura"]), int(row["aya"])): row["uthmani"] for row in csv.DictReader(file)}
+    if not rows:
+        raise ValueError("The Arabic text file is empty.")
+    return rows
+
+
 def arabic():
-    with open(check_local("arabic.csv"), encoding="utf-8-sig", newline="") as file:
-        return {(int(row["sura"]), int(row["aya"])): row["uthmani"] for row in csv.DictReader(file)}
+    path = check_local("arabic.csv")
+    try:
+        return parse_arabic(path)
+    except (OSError, ValueError, KeyError, csv.Error):
+        if path.exists():
+            path.unlink()
+        write_atomic(path, unzip(fetch(ARABIC), ".csv"))
+        return parse_arabic(path)
 
 
 def show(rows, details):
@@ -168,14 +209,12 @@ def show(rows, details):
 
 
 def read(key, place):
-    sura, _, verses = place.partition(":")
-    first, _, last = verses.partition("-")
-    try:
-        sura_number = int(sura)
-        first_number = int(first or 1)
-        last_number = int(last or (first_number if verses else 286))
-    except ValueError:
+    match = PLACE.fullmatch(str(place).strip())
+    if not match:
         raise ValueError(f"Write the verse as 2:255, 2:1-5 or 112 (got {place!r}).")
+    sura_number = int(match.group(1))
+    first_number = int(match.group(2) or 1)
+    last_number = int(match.group(3) or (match.group(2) or 286))
     if not 1 <= sura_number <= 114 or first_number < 1 or last_number < first_number or last_number > 286:
         raise ValueError(f"The verse reference {place!r} is outside the Quran.")
     database, details = open_translation(key)
@@ -206,6 +245,9 @@ def search(key, phrase):
 def update():
     check_data_folder()
     for file in sorted(DATA.glob("*.json")):
+        if file.is_symlink():
+            print(f"{clean(file.name)}: symbolic link, skipped.")
+            continue
         try:
             saved = json.loads(file.read_text(encoding="utf-8"))["version"]
         except (OSError, ValueError, KeyError, TypeError):
@@ -238,7 +280,7 @@ def main():
             update()
         else:
             print(__doc__)
-    except urllib.error.URLError as error:
+    except (urllib.error.URLError, TimeoutError) as error:
         sys.exit(f"QuranEnc.com could not be reached: {clean(error.reason)}")
     except (ValueError, KeyError, OSError, sqlite3.Error, csv.Error, zipfile.BadZipFile) as error:
         sys.exit(f"{clean(error)}")
