@@ -59,6 +59,11 @@ async function main() {
     process.exitCode = 1;
     return;
   }
+  if (characters.length > 4000) {
+    console.log("The quote is too long to check (limit 4000 characters).");
+    process.exitCode = 1;
+    return;
+  }
 
   const lower = (text) => {
     try { return text.toLocaleLowerCase(language); } catch { return text.toLowerCase(); }
@@ -75,32 +80,84 @@ async function main() {
   let id = 0;
   let sessionId = null;
   let initialized = false;
+  function headers() {
+    const value = { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18" };
+    if (sessionId) value["Mcp-Session-Id"] = sessionId;
+    return value;
+  }
+  function parseSse(text) {
+    const events = [];
+    let data = [];
+    const push = () => {
+      if (!data.length) return;
+      const raw = data.join("\n");
+      data = [];
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) events.push(...parsed);
+        else events.push(parsed);
+      } catch {
+        // Ignore non-JSON events (comments, keep-alives).
+      }
+    };
+    for (const line of text.split(/\r?\n/)) {
+      if (line === "") push();
+      else if (line.startsWith("data:")) data.push(line.slice(5).replace(/^ /, ""));
+    }
+    push();
+    return events;
+  }
   async function rpc(method, params) {
-    const headers = { "Content-Type": "application/json", Accept: "application/json, text/event-stream", "MCP-Protocol-Version": "2025-06-18" };
-    if (sessionId) headers["Mcp-Session-Id"] = sessionId;
+    const requestId = ++id;
+    for (let attempt = 0; ; attempt++) {
+      let response;
+      try {
+        response = await fetch(SERVER, {
+          method: "POST",
+          headers: headers(),
+          body: JSON.stringify({ jsonrpc: "2.0", id: requestId, method, params }),
+          signal: AbortSignal.timeout(30_000),
+        });
+      } catch (error) {
+        if (attempt === 0) continue;
+        throw error;
+      }
+      if (response.status >= 500 && attempt === 0) continue;
+      if (!response.ok) throw new Error(`The server answered ${response.status}`);
+      sessionId = response.headers.get("mcp-session-id") ?? sessionId;
+      const text = await readTextLimited(response);
+      let answers;
+      if ((response.headers.get("content-type") ?? "").includes("text/event-stream")) {
+        answers = parseSse(text);
+      } else {
+        try {
+          const parsed = JSON.parse(text);
+          answers = Array.isArray(parsed) ? parsed : [parsed];
+        } catch {
+          throw new Error("The server did not answer with JSON");
+        }
+      }
+      const answer = answers.find((entry) => entry && entry.id === requestId);
+      if (!answer) throw new Error("The server did not return a matching response");
+      if (answer.error) throw new Error(clean(answer.error.message ?? "The server reported an error"));
+      return answer.result;
+    }
+  }
+  async function notify(method, params) {
     const response = await fetch(SERVER, {
       method: "POST",
-      headers,
-      body: JSON.stringify({ jsonrpc: "2.0", id: ++id, method, params }),
+      headers: headers(),
+      body: JSON.stringify({ jsonrpc: "2.0", method, params }),
       signal: AbortSignal.timeout(30_000),
     });
     if (!response.ok) throw new Error(`The server answered ${response.status}`);
     sessionId = response.headers.get("mcp-session-id") ?? sessionId;
-    const text = await readTextLimited(response);
-    let answer;
-    if ((response.headers.get("content-type") ?? "").includes("text/event-stream")) {
-      const data = text.split(/\r?\n/).find((line) => line.startsWith("data:"));
-      if (!data) throw new Error("The server returned an empty stream");
-      try { answer = JSON.parse(data.slice(5).trim()); } catch { throw new Error("The server did not answer with JSON"); }
-    } else {
-      try { answer = JSON.parse(text); } catch { throw new Error("The server did not answer with JSON"); }
-    }
-    if (answer.error) throw new Error(clean(answer.error.message ?? "The server reported an error"));
-    return answer.result;
+    await response.text();
   }
   async function tool(name, args) {
     if (!initialized) {
       await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "check-quote", version: "1.0" } });
+      await notify("notifications/initialized", {});
       initialized = true;
     }
     const result = await rpc("tools/call", { name, arguments: args });

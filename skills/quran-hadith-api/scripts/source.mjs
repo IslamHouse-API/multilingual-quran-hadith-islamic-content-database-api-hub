@@ -10,6 +10,8 @@ const HADITH = "https://hadeethenc.com/api/v1";
 const LANGUAGE = /^[a-z]{2,3}$/;
 const KEY = /^[a-z0-9_]+$/;
 const MAX_CHARS = 5_000_000;
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
+const clean = (value) => String(value ?? "").replace(CONTROL, "");
 
 async function readTextLimited(response) {
   const declared = Number(response.headers.get("content-length"));
@@ -39,7 +41,11 @@ async function readTextLimited(response) {
 async function get(url) {
   const response = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(30_000) });
   if (response.status === 204) return [];
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
+  }
   return JSON.parse(await readTextLimited(response));
 }
 
@@ -48,6 +54,8 @@ function checkLanguage(language) {
   if (!LANGUAGE.test(code)) throw new Error(`Write a language code such as en or fr (got "${language ?? ""}").`);
   return code;
 }
+
+const validTranslation = (entry) => entry && typeof entry === "object" && typeof entry.key === "string" && KEY.test(entry.key) && typeof entry.title === "string" && entry.title && typeof entry.version === "string" && entry.version;
 
 const translations = async (language = "") => {
   if (language) language = checkLanguage(language);
@@ -67,7 +75,7 @@ async function verse(reference = "", wanted = "en") {
   const isKey = wanted.includes("_");
   if (isKey ? !KEY.test(wanted) : !LANGUAGE.test(wanted.toLowerCase())) throw new Error(`Unexpected translation or language: "${wanted}".`);
   if (!isKey) wanted = checkLanguage(wanted);
-  const all = await translations(isKey ? "" : wanted);
+  const all = (await translations(isKey ? "" : wanted)).filter(validTranslation);
   const chosen = isKey ? all.find(({ key }) => key === wanted) : all[0];
   if (!chosen) throw new Error("No translation matched. Run: node source.mjs translations");
   const answer = await get(`${QURAN}/translation/sura/${encodeURIComponent(chosen.key)}/${Number(sura)}`);
@@ -95,7 +103,13 @@ async function hadith(asked = "", language = "en") {
       ? { results: list.map(({ id, title }) => ({ id, title })), next: `node source.mjs hadith ${list[0].id} ${language}` }
       : { results: [], note: "Not found on HadeethEnc.com. This does not mean that a hadith is weak or fabricated." };
   }
-  const one = await get(`${HADITH}/hadeeths/one?${new URLSearchParams({ language, id: query })}`);
+  let one;
+  try {
+    one = await get(`${HADITH}/hadeeths/one?${new URLSearchParams({ language, id: query })}`);
+  } catch (error) {
+    if (error?.status === 404) throw new Error(`There is no hadith ${query}.`);
+    throw error;
+  }
   if (!one || typeof one.hadeeth !== "string") throw new Error(`There is no hadith ${query}.`);
   return {
     hadith: one.hadeeth, arabic: one.hadeeth_ar ?? one.hadeeth, grade: one.grade, attribution: one.attribution, explanation: one.explanation,
@@ -108,7 +122,7 @@ const commands = {
   hadith,
   translations: async (language) => {
     language = checkLanguage(language);
-    return (await translations(language)).map(({ key, language_iso_code, title, version }) => ({ key, language: language_iso_code, title, version }));
+    return (await translations(language)).filter(validTranslation).map(({ key, language_iso_code, title, version }) => ({ key, language: language_iso_code, title, version }));
   },
 };
 const [command, ...args] = process.argv.slice(2);
@@ -116,6 +130,6 @@ try {
   if (!Object.hasOwn(commands, command)) throw new Error("Commands: verse, hadith, translations. The examples are at the top of this file.");
   console.log(JSON.stringify(await commands[command](...args), null, 2));
 } catch (error) {
-  console.error(String(error?.message ?? error));
+  console.error(clean(error?.message ?? error));
   process.exitCode = 1;
 }

@@ -15,6 +15,8 @@ if (!/^[a-z]{2,3}$/i.test(language)) {
   process.exit(1);
 }
 const sdk = new IslamicContentSdk();
+const CONTROL = /[\x00-\x08\x0b-\x1f\x7f-\x9f]/g;
+const clean = (value: unknown): string => String(value ?? "").replace(CONTROL, "");
 
 try {
   const list = await sdk.quranenc.translationList({ language });
@@ -37,7 +39,8 @@ try {
 
 try {
   const hadith: Hadith = await sdk.hadeethenc.hadithDetails({ id: 4560, language });
-  if (hadith?.hadeeth) print("Hadith", hadith.hadeeth, `HadeethEnc.com, ${hadith.grade ?? ""}, ${hadith.attribution ?? ""}`);
+  const credit = [hadith?.grade, hadith?.attribution].filter((value): value is string => typeof value === "string" && value.length > 0).join(", ");
+  if (hadith?.hadeeth) print("Hadith", hadith.hadeeth, ["HadeethEnc.com", credit].filter(Boolean).join(", "));
   else print("Hadith", `No hadith was found for "${language}".`);
 } catch (error) {
   print("Hadith", `Could not read HadeethEnc.com: ${message(error)}`);
@@ -45,16 +48,18 @@ try {
 
 try {
   const books: { error?: string; data?: Book[] } = await sdk.islamhouse.items.listItems("books", language, language, 1, 3);
-  if (books?.error || !Array.isArray(books?.data)) {
+  const items = Array.isArray(books?.data) ? books.data.filter((book): book is Book => Boolean(book) && typeof book === "object") : [];
+  if (books?.error || items.length === 0) {
     print("Newest books", `No books were found for "${language}".`);
   } else {
-    print("Newest books", ...books.data.map((book) => {
+    print("Newest books", ...items.map((book) => {
       const people = (Array.isArray(book.prepared_by) ? book.prepared_by : [])
         .map((person) => person?.title)
-        .filter(Boolean)
+        .filter((value): value is string => typeof value === "string" && value.length > 0)
         .join(", ");
-      const file = Array.isArray(book.attachments) ? book.attachments[0]?.url : undefined;
-      return `${book.title ?? ""}${people ? `\n  ${people}` : ""}\n  ${file ?? "no file"}`;
+      const file = Array.isArray(book.attachments) && typeof book.attachments[0]?.url === "string" ? book.attachments[0].url : undefined;
+      const title = typeof book.title === "string" ? book.title : "";
+      return `${title}${people ? `\n  ${people}` : ""}\n  ${file ?? "no file"}`;
     }));
   }
 } catch (error) {
@@ -66,5 +71,5 @@ function message(error: unknown): string {
 }
 
 function print(title: string, ...parts: string[]) {
-  console.log(`\n${title}\n${"-".repeat(title.length)}\n${parts.join("\n\n")}`);
+  console.log(`\n${clean(title)}\n${"-".repeat(clean(title).length)}\n${parts.map(clean).join("\n\n")}`);
 }
