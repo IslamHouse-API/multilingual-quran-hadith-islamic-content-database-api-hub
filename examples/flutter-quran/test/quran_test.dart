@@ -123,6 +123,60 @@ void main() {
     );
   });
 
+  test('an empty title is rejected before it can be cached', () async {
+    final bad = MockClient(
+      (request) async => http.Response(
+        jsonEncode({
+          'translations': [
+            {
+              'key': 'english_saheeh',
+              'title': '',
+              'version': '1.0.0',
+              'language_iso_code': 'en',
+              'direction': 'ltr',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    await expectLater(
+      QuranApi(bad, folder).translations(),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('a verse with an empty translation is rejected', () async {
+    final bad = MockClient(
+      (request) async => http.Response(
+        jsonEncode({
+          'result': [
+            {
+              'aya': '1',
+              'arabic_text': 'x',
+              'translation': '',
+              'footnotes': '',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    final translation = Translation({
+      'key': 'english_saheeh',
+      'title': 'T',
+      'version': '1.0.0',
+      'language_iso_code': 'en',
+      'direction': 'ltr',
+    });
+    await expectLater(
+      QuranApi(bad, folder).surah(translation, 112),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   testWidgets('shows the surah with its footnotes and names the source', (
     tester,
   ) async {

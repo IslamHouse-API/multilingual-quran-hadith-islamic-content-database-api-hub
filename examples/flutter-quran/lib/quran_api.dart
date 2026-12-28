@@ -84,8 +84,10 @@ class QuranApi {
           entry['key'] is String &&
           _keyPattern.hasMatch(entry['key'] as String) &&
           entry['title'] is String &&
+          (entry['title'] as String).isNotEmpty &&
           entry['version'] is String &&
           _versionPattern.hasMatch(entry['version'] as String) &&
+          !(entry['version'] as String).contains('..') &&
           entry['language_iso_code'] is String &&
           _languagePattern.hasMatch(entry['language_iso_code'] as String),
     );
@@ -106,7 +108,9 @@ class QuranApi {
           entry is Map &&
           int.tryParse('${entry['aya']}') != null &&
           entry['arabic_text'] is String &&
+          (entry['arabic_text'] as String).isNotEmpty &&
           entry['translation'] is String &&
+          (entry['translation'] as String).isNotEmpty &&
           (entry['footnotes'] == null || entry['footnotes'] is String),
     );
   }
@@ -200,18 +204,31 @@ class QuranApi {
       if (valid(cached)) return cached;
     }
     try {
+      final request = http.Request('GET', Uri.parse('$address$path'));
       final response = await client
-          .get(Uri.parse('$address$path'))
+          .send(request)
           .timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) {
+        await response.stream.drain<void>();
         throw http.ClientException(
           'QuranEnc.com answered ${response.statusCode}',
         );
       }
-      if (response.bodyBytes.length > maxAnswerBytes) {
+      if (response.contentLength != null &&
+          response.contentLength! > maxAnswerBytes) {
+        await response.stream.drain<void>();
         throw const FormatException('The answer is too large.');
       }
-      final text = utf8.decode(response.bodyBytes);
+      final bytes = <int>[];
+      await for (final chunk in response.stream.timeout(
+        const Duration(seconds: 20),
+      )) {
+        if (bytes.length + chunk.length > maxAnswerBytes) {
+          throw const FormatException('The answer is too large.');
+        }
+        bytes.addAll(chunk);
+      }
+      final text = utf8.decode(bytes);
       final answer = jsonDecode(text);
       if (!valid(answer)) {
         throw const FormatException('The answer has an unexpected shape.');
@@ -219,7 +236,17 @@ class QuranApi {
       await folder.create(recursive: true);
       final temporary = File('${file.path}.tmp');
       await temporary.writeAsString(text, flush: true);
-      await temporary.rename(file.path);
+      try {
+        await temporary.rename(file.path);
+      } on FileSystemException {
+        // Dart's rename does not replace an existing file on every platform (notably Windows).
+        if (await temporary.exists()) {
+          if (await file.exists()) await file.delete();
+          await temporary.rename(file.path);
+        } else {
+          rethrow;
+        }
+      }
       return answer;
     } catch (_) {
       // Without internet, an older copy is better than an error.
