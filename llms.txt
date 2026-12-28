@@ -8,7 +8,7 @@ Rules for any answer or app that uses the content:
 - An AI assistant quotes the published text exactly. For meaning, use the published explanation; a summary or explanation of its own must not be presented as the published text.
 - Name the source: the site, and the translation title with its version, or the hadith grade and attribution.
 - "Not found" means that the site does not have it. It does not mean that a hadith is weak or fabricated.
-- Commercial use is allowed; printed copies may be sold only to cover reasonable costs (see Sales and Pricing in the usage policy).
+- Commercial use is allowed, but the content must stay free for readers and not behind a paywall; printed copies may be sold only to cover reasonable costs (see Sales and Pricing in the usage policy).
 
 ## Requests used most
 
@@ -42,9 +42,11 @@ Numbers in QuranEnc and HadeethEnc answers are strings. Send your own User-Agent
 
 ## Skill for coding agents
 
-- `npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` installs [quran-hadith-api](skills/quran-hadith-api/SKILL.md): the requests, the rules for quoting, and a script that prints a verse or a hadith with its source
+- `npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub` installs [quran-hadith-api](skills/quran-hadith-api/SKILL.md): the requests, the rules for quoting, and a script that prints a verse or a hadith with its source (needs Node.js 22.20 or newer)
 
 ## Packages
+
+Community packages, published by an independent maintainer and not reviewed by IslamHouse.com:
 
 - JavaScript and TypeScript: `npm install islamic-content-sdk@1.0.7`
 - Python: `pip install islamic-content-sdk==1.0.7`

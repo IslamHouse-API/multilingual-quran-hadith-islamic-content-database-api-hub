@@ -48,9 +48,9 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/ar/ar/1/10/json
 <ul dir="rtl" align="right">
 <li><strong>أبدأ من مشروع يعمل:</strong> <a href="examples/README.md">المشاريع الجاهزة</a>، ومنها صفحة ويب وتطبيق Flutter وبوت تيليجرام.</li>
 <li><strong>أريد جوابًا مختصرًا:</strong> <a href="docs/RECIPES.md">الوصفات</a>، وفيها الحواشي والصوت والبحث والعمل بلا إنترنت وحلّ الأخطاء.</li>
-<li><strong>أريد حزمة جاهزة:</strong> <code>npm install islamic-content-sdk@1.0.7</code> أو <code>pip install islamic-content-sdk==1.0.7</code></li>
+<li><strong>أريد حزمة جاهزة:</strong> <code>npm install islamic-content-sdk@1.0.7</code> أو <code>pip install islamic-content-sdk==1.0.7</code> (حزمتان من مجتمع المطورين، وليستا مراجعتين من IslamHouse.com)</li>
 <li><strong>أبني مساعدًا ذكيًّا:</strong> <a href="docs/AI.md">دليل الذكاء الاصطناعي</a>، وفيه خوادم MCP جاهزة وتعليمات للمساعد.</li>
-<li><strong>أبرمج بمساعد مثل Claude Code أو Codex أو Cursor:</strong> علّمه الواجهات الثلاث بسطر واحد: <code>npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code> (<a href="docs/AI.md#teach-your-coding-agent">طرق أخرى</a>)</li>
+<li><strong>أبرمج بمساعد مثل Claude Code أو Codex أو Cursor:</strong> علّمه الواجهات الثلاث بسطر واحد: <code>npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub</code> (يحتاج Node.js 22.20 أو أحدث؛ <a href="docs/AI.md#teach-your-coding-agent">طرق أخرى</a>)</li>
 <li><strong>أذكر المصدر كما ينبغي:</strong> <a href="docs/ATTRIBUTION.md">عبارات وشارات جاهزة</a>.</li>
 <li><strong>أرى ما بناه غيري، أو أعرض مشروعي:</strong> <a href="SHOWCASE.md">المعرض</a>.</li>
 <li><strong>أسأل أو أبلّغ عن خطأ:</strong> <a href="https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions">النقاشات</a> · <a href="CONTRIBUTING.md">كيف تساعد</a> · <a href="CHANGELOG.md">الجديد</a></li>
@@ -107,6 +107,7 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/ar/ar/1/10/json
 <li><strong>حدّث النسخة:</strong> عند صدور نسخة أحدث من المصدر.</li>
 <li><strong>أرسل الملاحظات إلينا:</strong> إذا وجدت خطأ علميًا أو لغويًا فأرسله للموقع حتى نصححه في النسخة الأصلية.</li>
 <li><strong>راعِ مكانة المحتوى:</strong> لا تعرض بجوار القرآن أو الحديث إعلانات أو مواد لا تليق بهما.</li>
+<li><strong>أبقِه مجانيًا للقارئ:</strong> يمكن تضمين المحتوى في تطبيق أو موقع مدفوع شرط أن يبقى متاحًا للقراءة دون دفع أو اشتراك.</li>
 </ol>
 
 ---
@@ -265,7 +266,7 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/ar/ar/1/10/json
 | 50 | Malagasy | `mg` | ISO 639-1 | الملغاشية | Malagasy |
 | 51 | Македонски | `mk` | ISO 639-1 | المقدونية | Macedonian |
 | 52 | മലയാളം | `ml` | ISO 639-1 | المليالم | Malayalam |
-| 53 | Монгол | `mn` | ISO 639-1 | المنغولية | Mangolian |
+| 53 | Монгол | `mn` | ISO 639-1 | المنغولية | Mongolian |
 | 54 | मराठी | `mr` | ISO 639-1 | الماراثية | Marathi |
 | 55 | Melayu | `ms` | ISO 639-1 | الملايوية | Malay |
 | 56 | မြန်မာ | `my` | ISO 639-1 | البورمية | Burmese |
@@ -368,7 +369,7 @@ curl "https://api3.islamhouse.com/v3/paV29H2gm56kvLPy/main/books/ar/ar/1/10/json
 <h2 dir="rtl" align="right">📝 الترخيص</h2>
 
 <p dir="rtl" align="right">
-ترخيص <strong>MIT</strong> يخص كود المستودع والتوثيق والأمثلة التقنية الأصلية. أما المحتوى الإسلامي فتسري عليه سياسة الاستخدام المبينة في هذا الملف.
+ترخيص <strong>MIT</strong> يخص كود المستودع والتوثيق والأمثلة التقنية الأصلية. انظر <a href="NOTICE.md">NOTICE.md</a> لما لا يشمله. أما المحتوى الإسلامي فتسري عليه سياسة الاستخدام المبينة في هذا الملف.
 </p>
 
 ---

@@ -26,7 +26,7 @@ Three public services with reviewed content. No sign-up. Simple GET requests wor
    - a hadith: its grade, its attribution and the link to its page.
 4. Nothing found means that the site does not have it. Do not call a hadith weak or fabricated for that reason.
 5. An AI feature that you build retrieves these texts and quotes them exactly. When people ask what a hadith means, show the published `explanation`; anything it writes in its own words must not be presented as the published text.
-6. Commercial use is allowed; printed copies may be sold only to cover reasonable costs, as described in the Sales and Pricing section of the usage policy.
+6. Commercial use is allowed, but keep the content free for readers (never behind a paywall); printed copies may be sold only to cover reasonable costs, as described in the Sales and Pricing section of the usage policy.
 
 Full conditions: [usage policy](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub#-what-is-allowed).
 
@@ -86,4 +86,4 @@ Read these when the task needs them, from `https://raw.githubusercontent.com/Isl
 - `openapi/quranenc.json`, `openapi/hadeethenc.json`, `openapi/islamhouse.json`: every request, for writing a typed client
 - `examples/`: Flutter app, web pages, Telegram bot, offline Quran, TypeScript
 
-Packages: `npm install islamic-content-sdk@1.0.7` · `pip install islamic-content-sdk==1.0.7`. Hosted MCP server for hadiths: `https://hadeethenc.com/mcp/`.
+Packages: `npm install islamic-content-sdk@1.0.7` · `pip install islamic-content-sdk==1.0.7` (community packages, not reviewed by IslamHouse.com). Hosted MCP server for hadiths: `https://hadeethenc.com/mcp/`.

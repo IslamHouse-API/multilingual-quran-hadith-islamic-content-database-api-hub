@@ -54,6 +54,8 @@ An agent that writes your app needs to know the requests, not only the content. 
 npx skills@1.12.2 add IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub
 ```
 
+It needs Node.js 22.20 or newer.
+
 It works with Claude Code, Codex, Cursor, GitHub Copilot and many others. In Claude Code you can also install it as a plugin, which connects the HadeethEnc server as well:
 
 ```text
@@ -80,7 +82,7 @@ Quran and hadith:
 
 ## Build your own search (RAG)
 
-1. **Download, do not crawl.** Use the [ready databases](RECIPES.md#work-without-internet): one file for each translation and one for all hadiths of a language.
+1. **Download, do not crawl.** Use the [ready databases](RECIPES.md#work-without-internet): one ZIP archive for each translation and one for all hadiths of a language.
 2. **One verse or one hadith is one record.** Do not cut texts at a number of characters: half a hadith can say the opposite of the whole.
 3. **Save the reference with each record:** surah and verse, or hadith number, with the language, the translation key, the version, the grade and the attribution.
 4. **Search the translation and the explanation, show the text.** The explanation is what makes a hadith easy to find; the hadith is what you quote.
@@ -95,4 +97,4 @@ Quran and hadith:
 
 ## What is allowed
 
-Search, indexing, RAG and assistants are allowed without prior permission, under the [usage policy](../README.md#-apps-and-artificial-intelligence). The assistant retrieves the texts and quotes them exactly. It may write its own summaries or explanations only when clearly marked as its own, and must not present them as the published text or as approved by the platforms.
+Search, indexing, RAG and assistants are allowed without prior permission, under the [usage policy](../README.md#-apps-and-artificial-intelligence). The assistant retrieves the texts and quotes them exactly. It may write its own summaries or explanations only when clearly marked as its own, and must not present them as the published text or as approved by the platforms. A paid app must keep the content free for readers and not behind a paywall.

@@ -63,7 +63,7 @@ A hadith comes with its `grade`, `attribution` (who narrated it), `explanation` 
 
 ### Hadiths of a topic
 
-1. The main topics: <https://hadeethenc.com/api/v1/categories/roots?language=en>. All topics: `/categories/list`.
+1. The main topics: <https://hadeethenc.com/api/v1/categories/roots?language=en>. All topics: <https://hadeethenc.com/api/v1/categories/list?language=en>.
 2. The hadiths of a topic: <https://hadeethenc.com/api/v1/hadeeths/list?language=en&category_id=5&page=1&per_page=20>. The number of pages is in `meta.last_page`.
 
 ### Search
