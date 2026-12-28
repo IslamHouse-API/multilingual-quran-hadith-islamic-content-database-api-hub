@@ -9,26 +9,42 @@ permissions:
   contents: read
   id-token: write # proves to the registry that this repository belongs to IslamHouse-API; no password or token is stored
 
+concurrency:
+  group: publish-mcp
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       MCP_PUBLISHER_VERSION: v1.8.28
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
       - name: The server answers
         run: |
-          curl --fail --silent --show-error -X POST "$(jq -r '.remotes[0].url' mcp/server.json)" \
+          set -euo pipefail
+          url="$(jq -er '.remotes[0].url' mcp/server.json)"
+          case "$url" in
+            https://hadeethenc.com/*) ;;
+            *) echo "Unexpected server URL: $url" >&2; exit 1 ;;
+          esac
+          curl --fail --silent --show-error --proto '=https' --max-time 30 --retry 2 \
+            -X POST \
             -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' \
-            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0"}}}' | jq -e '.result.serverInfo'
+            -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"registry-check","version":"1.0"}}}' \
+            -- "$url" | jq -e '.result.serverInfo'
       - name: Download and verify mcp-publisher
         run: |
           set -euo pipefail
+          umask 077
           archive=mcp-publisher_linux_amd64.tar.gz
           base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
-          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
-          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          curl --fail --location --silent --show-error --proto '=https' --max-time 60 --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --proto '=https' --max-time 60 --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
           cosign verify-blob --bundle "$archive.sigstore.json" \
             --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
             --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
@@ -36,5 +52,6 @@ jobs:
       - name: Publish
         working-directory: mcp
         run: |
+          set -euo pipefail
           ../mcp-publisher login github-oidc
           ../mcp-publisher publish

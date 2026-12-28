@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
+  - name: Report a security problem
+    url: https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/blob/main/SECURITY.md
+    about: Please report security problems privately as described in SECURITY.md, not in a public issue.
   - name: Ask a question
     url: https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/discussions
     about: How do I do this? Which API should I use? Ask here, and others will find the answer too.
