@@ -19,6 +19,10 @@ Please write the place exactly (surah and verse, or the link), the text as it is
 
 First look at [when something does not work](docs/RECIPES.md#when-something-does-not-work). If your case is not there, [report it](https://github.com/IslamHouse-API/multilingual-quran-hadith-islamic-content-database-api-hub/issues/new?template=api-problem.yml) with the address you called and the answer you got.
 
+## A security problem
+
+Please do not open a public issue. Follow [SECURITY.md](SECURITY.md) and write to <admin@islamhouse.com>.
+
 ## Add an example
 
 Examples in languages we do not have yet are very welcome: Kotlin, Swift, PHP, C#, Go, Rust and others. An example is accepted when:
@@ -29,7 +33,7 @@ Examples in languages we do not have yet are very welcome: Kotlin, Swift, PHP, C
 - it has no keys, tokens or personal information;
 - it uses as few packages as possible.
 
-Open a pull request with the folder `examples/<language>-<what-it-does>`, and add a line to `examples/README.md`.
+Open a pull request with a new folder under `examples/`, and add a line to `examples/README.md`.
 
 ## Improve the documentation
 
@@ -40,7 +44,7 @@ Small corrections can go straight to a pull request. The API descriptions in `op
 
 ```bash
 node tools/build-postman.mjs   # writes the Postman collections again
-node tools/check.mjs           # calls every endpoint and reports the ones that fail
+node tools/check.mjs           # calls every documented GET endpoint and reports the ones that fail
 ```
 
 ## Add your project to the showcase

@@ -36,4 +36,4 @@ Translations are corrected all the time. The example does what every app should 
 
 ## "403 Forbidden"?
 
-The server refuses the default name of Python's `urllib`. Send your own `User-Agent`, as `fetch()` does here, or use the `requests` package. With pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})`.
+The server refuses the default name of Python's `urllib`. Send your own `User-Agent`, as `quran.py` does here, or use the `requests` package. With pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})`.

@@ -18,6 +18,7 @@ Then open <http://localhost:8000>. Run the command from this folder so only its 
 |---|---|
 | `GET /translations/list` | All translations with their direction, version and last update |
 | `GET /translations/sowar_names?iso_code=en` | Surah names |
+| `GET /translations/sowar_names?iso_code=ar` | Arabic surah names |
 | `GET /translation/sura/{key}/{sura}` | The Arabic text, the translation and the footnotes of a surah |
 
 ## Ideas for the next step

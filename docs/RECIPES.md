@@ -144,7 +144,7 @@ For the text you ask for online, save the answers for a day. Your app becomes fa
 
 | What you see | Reason and solution |
 |---|---|
-| `403 Forbidden` in Python | The servers refuse the default name of `urllib`. Send your own `User-Agent`, or use `requests` or the [official package](https://pypi.org/project/islamic-content-sdk/). In pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})` |
+| `403 Forbidden` in Python | The servers refuse the default name of `urllib`. Send your own `User-Agent`, or use `requests` or the [community package](https://pypi.org/project/islamic-content-sdk/) (not reviewed by IslamHouse.com). In pandas: `pd.read_csv(url, storage_options={"User-Agent": "my-app/1.0"})` |
 | Empty boxes in the Arabic text | The font has no Quranic signs. Use the [official font](#show-the-arabic-text-correctly) |
 | Strange characters in Flutter | Read the answer as UTF-8: `jsonDecode(utf8.decode(response.bodyBytes))` |
 | A comparison with a number is always false | QuranEnc and HadeethEnc send numbers as text: `"255"`, not `255` |
