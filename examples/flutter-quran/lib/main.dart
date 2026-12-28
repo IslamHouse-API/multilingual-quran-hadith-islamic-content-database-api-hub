@@ -9,9 +9,26 @@ import 'quran_api.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(
-    QuranApp(QuranApi(http.Client(), await getApplicationSupportDirectory())),
-  );
+  try {
+    final folder = await getApplicationSupportDirectory();
+    runApp(QuranApp(QuranApi(http.Client(), folder)));
+  } catch (_) {
+    runApp(
+      const MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Text(
+                'The app could not open its storage folder. Restart the app or reinstall it.',
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class QuranApp extends StatelessWidget {
@@ -97,7 +114,8 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
-    if (picked != null) setState(() => _chosen = picked);
+    if (!mounted || picked == null) return;
+    setState(() => _chosen = picked);
   }
 
   @override
@@ -105,7 +123,7 @@ class _HomePageState extends State<HomePage> {
     future: _data,
     builder: (context, snapshot) {
       final data = snapshot.data;
-      if (data == null) {
+      if (snapshot.connectionState == ConnectionState.waiting || data == null) {
         return Scaffold(
           appBar: AppBar(title: const Text('Quran')),
           body: Waiting(
@@ -290,7 +308,7 @@ class Waiting extends StatelessWidget {
   final VoidCallback retry;
 
   bool get _connectionError =>
-      error is SocketException ||
+      error is IOException ||
       error is TimeoutException ||
       error is http.ClientException;
 

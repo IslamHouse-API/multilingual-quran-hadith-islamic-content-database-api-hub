@@ -177,6 +177,71 @@ void main() {
     );
   });
 
+  test('an empty translation list is rejected', () async {
+    final bad = MockClient(
+      (request) async => http.Response(
+        jsonEncode({'translations': []}),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    await expectLater(
+      QuranApi(bad, folder).translations(),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('an empty verse list is rejected instead of cached', () async {
+    final bad = MockClient(
+      (request) async => http.Response(
+        jsonEncode({'result': []}),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    final translation = Translation({
+      'key': 'english_saheeh',
+      'title': 'T',
+      'version': '1.0.0',
+      'language_iso_code': 'en',
+      'direction': 'ltr',
+    });
+    await expectLater(
+      QuranApi(bad, folder).surah(translation, 112),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('a zero or negative verse number is rejected', () async {
+    final bad = MockClient(
+      (request) async => http.Response(
+        jsonEncode({
+          'result': [
+            {
+              'aya': '0',
+              'arabic_text': 'x',
+              'translation': 'y',
+              'footnotes': '',
+            },
+          ],
+        }),
+        200,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    final translation = Translation({
+      'key': 'english_saheeh',
+      'title': 'T',
+      'version': '1.0.0',
+      'language_iso_code': 'en',
+      'direction': 'ltr',
+    });
+    await expectLater(
+      QuranApi(bad, folder).surah(translation, 112),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
   testWidgets('shows the surah with its footnotes and names the source', (
     tester,
   ) async {

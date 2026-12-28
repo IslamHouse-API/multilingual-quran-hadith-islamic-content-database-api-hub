@@ -39,6 +39,14 @@ String _safeLanguage(Object? value) {
   return value;
 }
 
+int _ayahNumber(Object? value) {
+  final number = int.tryParse('$value');
+  if (number == null || number < 1 || number > 286) {
+    throw const FormatException('Unexpected verse number.');
+  }
+  return number;
+}
+
 class Translation {
   Translation(Map<String, dynamic> json)
     : key = _safeKey(json['key']),
@@ -54,9 +62,7 @@ class Translation {
 class Verse {
   // Numbers arrive as text: "255", not 255.
   Verse(Map<String, dynamic> json)
-    : number =
-          int.tryParse('${json['aya']}') ??
-          (throw const FormatException('Unexpected verse number.')),
+    : number = _ayahNumber(json['aya']),
       arabic = _requiredText(json, 'arabic_text'),
       translation = _requiredText(json, 'translation'),
       footnotes = json['footnotes'] is String
@@ -73,12 +79,15 @@ class QuranApi {
 
   static const address = 'https://quranenc.com/api/v1';
   static const maxAnswerBytes = 5000000;
+  static int _writeVersion = 0;
   final http.Client client;
   final Directory folder;
 
   static bool _validTranslations(dynamic body) {
     if (body is! Map || body['translations'] is! List) return false;
-    return (body['translations'] as List).every(
+    final translations = body['translations'] as List;
+    if (translations.isEmpty) return false;
+    return translations.every(
       (entry) =>
           entry is Map &&
           entry['key'] is String &&
@@ -103,16 +112,20 @@ class QuranApi {
 
   static bool _validSurah(dynamic body) {
     if (body is! Map || body['result'] is! List) return false;
-    return (body['result'] as List).every(
-      (entry) =>
-          entry is Map &&
-          int.tryParse('${entry['aya']}') != null &&
+    final result = body['result'] as List;
+    if (result.isEmpty) return false;
+    return result.every((entry) {
+      if (entry is! Map) return false;
+      final aya = int.tryParse('${entry['aya']}');
+      return aya != null &&
+          aya >= 1 &&
+          aya <= 286 &&
           entry['arabic_text'] is String &&
           (entry['arabic_text'] as String).isNotEmpty &&
           entry['translation'] is String &&
           (entry['translation'] as String).isNotEmpty &&
-          (entry['footnotes'] == null || entry['footnotes'] is String),
-    );
+          (entry['footnotes'] == null || entry['footnotes'] is String);
+    });
   }
 
   File _cacheFile(String name) {
@@ -205,6 +218,7 @@ class QuranApi {
     }
     try {
       final request = http.Request('GET', Uri.parse('$address$path'));
+      request.followRedirects = false;
       final response = await client
           .send(request)
           .timeout(const Duration(seconds: 20));
@@ -234,15 +248,26 @@ class QuranApi {
         throw const FormatException('The answer has an unexpected shape.');
       }
       await folder.create(recursive: true);
-      final temporary = File('${file.path}.tmp');
+      final temporary = File('${file.path}.tmp-$pid-${++_writeVersion}');
       await temporary.writeAsString(text, flush: true);
       try {
         await temporary.rename(file.path);
       } on FileSystemException {
         // Dart's rename does not replace an existing file on every platform (notably Windows).
         if (await temporary.exists()) {
-          if (await file.exists()) await file.delete();
-          await temporary.rename(file.path);
+          final backup = File('${file.path}.old-$pid-${++_writeVersion}');
+          var moved = false;
+          if (await file.exists()) {
+            await file.rename(backup.path);
+            moved = true;
+          }
+          try {
+            await temporary.rename(file.path);
+          } catch (_) {
+            if (moved) await backup.rename(file.path);
+            rethrow;
+          }
+          if (moved) await backup.delete();
         } else {
           rethrow;
         }
